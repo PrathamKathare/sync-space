@@ -24,11 +24,10 @@ import { workspacesRouter } from './modules/workspaces/workspaces.routes.js';
 export function createApp(): Express {
   const app = express();
   app.disable('x-powered-by');
-  // Correct client IPs behind a proxy (rate limiting, audit logs). Configure for your platform.
-  app.set(
-    'trust proxy',
-    env.TRUST_PROXY === 'true' ? true : env.TRUST_PROXY === 'false' ? false : env.TRUST_PROXY,
-  );
+  // Correct client IPs behind a proxy (rate limiting, audit logs): 'true', 'false', a hop count
+  // (e.g. '1' behind one load balancer) or a list of trusted subnets such as 'loopback'.
+  const tp = env.TRUST_PROXY;
+  app.set('trust proxy', tp === 'true' ? true : tp === 'false' ? false : /^\d+$/.test(tp) ? Number(tp) : tp);
 
   app.use((req, res, next) => {
     const incoming = req.get('x-request-id');

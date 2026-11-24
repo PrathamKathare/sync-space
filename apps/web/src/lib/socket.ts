@@ -9,7 +9,8 @@ import { getAccessToken, refreshSession } from './api';
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:4000';
+/** Empty = same origin (e.g. behind a reverse proxy that routes /socket.io to the API). */
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? '';
 
 let socket: AppSocket | null = null;
 let heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -21,7 +22,7 @@ let heartbeat: ReturnType<typeof setInterval> | null = null;
  */
 export function getSocket(): AppSocket {
   if (socket) return socket;
-  const s: AppSocket = io(SOCKET_URL, {
+  const s: AppSocket = io(SOCKET_URL || window.location.origin, {
     transports: ['websocket'],
     autoConnect: true,
     reconnection: true,

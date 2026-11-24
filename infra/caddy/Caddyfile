@@ -1,0 +1,20 @@
+# Single public origin: /api and /socket.io go to the API replicas, everything else to Next.js.
+# Set SITE_ADDRESS to your domain for automatic HTTPS, or :80 for local testing.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	@api path /api/* /socket.io/* /health /ready
+	handle @api {
+		reverse_proxy api:4000 {
+			lb_policy round_robin
+			health_uri /ready
+			health_interval 10s
+			# WebSockets are proxied transparently; clients use the websocket transport only,
+			# so no sticky sessions are required.
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

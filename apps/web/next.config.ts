@@ -1,13 +1,18 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 /** Where the Next.js server forwards /api/* (server-side; never exposed to the browser). */
 const API_INTERNAL_URL = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 /** Socket.IO connects directly to the API (WebSockets cannot go through Vercel rewrites). */
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:4000';
+/** Empty means same origin (reverse-proxy deployments). */
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? '';
 const isDev = process.env.NODE_ENV !== 'production';
 
-const socketOrigin = new URL(SOCKET_URL);
-const wsOrigin = `${socketOrigin.protocol === 'https:' ? 'wss' : 'ws'}://${socketOrigin.host}`;
+let socketSources = '';
+if (SOCKET_URL) {
+  const socketOrigin = new URL(SOCKET_URL);
+  socketSources = ` ${socketOrigin.origin} ${socketOrigin.protocol === 'https:' ? 'wss' : 'ws'}://${socketOrigin.host}`;
+}
 
 const csp = [
   "default-src 'self'",
@@ -16,7 +21,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${socketOrigin.origin} ${wsOrigin}${isDev ? ' ws://localhost:* http://localhost:*' : ''}`,
+  `connect-src 'self'${socketSources}${isDev ? ' ws://localhost:* http://localhost:*' : ''}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",
@@ -25,6 +30,9 @@ const csp = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Self-contained server bundle for Docker images (Vercel ignores this).
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
+  outputFileTracingRoot: path.resolve(process.cwd(), '../..'),
   poweredByHeader: false,
   transpilePackages: ['@syncspace/shared', '@syncspace/collab-client'],
   async rewrites() {

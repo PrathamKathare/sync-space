@@ -15,7 +15,9 @@ let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 /** Reads `exp` from the JWT payload (no verification needed client side: it only schedules a refresh). */
 function tokenExpiry(token: string): number | null {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    const payload = JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      exp?: number;
+    };
     return payload.exp ? payload.exp * 1000 : null;
   } catch {
     return null;
