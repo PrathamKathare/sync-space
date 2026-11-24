@@ -1,30 +1,30 @@
 # SyncSpace — Progress
 
-**Overall completion:** 5%
-**Current phase:** Phase 1 — Project Bootstrap
-**Current task:** Monorepo scaffolding
+**Overall completion:** 45%
+**Current phase:** Phase 4 — UI Foundation (frontend)
+**Current task:** Next.js app scaffold
 **Last updated:** 2026-11-24
 
 Legend: `[x]` done (verified) · `[-]` in progress · `[ ]` pending · `[!]` blocked
 
 ## Phases
 - [x] Phase 0 — Product and System Design (ARCHITECTURE.md, DECISIONS.md)
-- [-] Phase 1 — Project Bootstrap
-- [ ] Phase 2 — Database
-- [ ] Phase 3 — Authentication
-- [ ] Phase 4 — UI Foundation
-- [ ] Phase 5 — Workspace Management
-- [ ] Phase 6 — Document Management
+- [x] Phase 1 — Project Bootstrap (pnpm monorepo, shared + collab-client packages, docker-compose)
+- [x] Phase 2 — Database (Prisma 7 schema, 2 migrations incl. GIN full-text index)
+- [x] Phase 3 — Authentication (backend; verified by `test/auth.test.ts`)
+- [-] Phase 4 — UI Foundation
+- [-] Phase 5 — Workspace Management (backend verified; UI pending)
+- [-] Phase 6 — Document Management (backend verified; UI pending)
 - [ ] Phase 7 — Rich Text Editor
-- [ ] Phase 8 — Real-Time Foundation
-- [ ] Phase 9 — Collaborative Editing
-- [ ] Phase 10 — Live Cursors
-- [ ] Phase 11 — Presence
-- [ ] Phase 12 — Comments
-- [ ] Phase 13 — Version History
-- [ ] Phase 14 — Notifications
-- [ ] Phase 15 — Redis and Distributed Architecture
-- [ ] Phase 16 — Advanced Features
+- [x] Phase 8 — Real-Time Foundation (Socket.IO auth, rooms, contracts)
+- [-] Phase 9 — Collaborative Editing (server + provider verified; Tiptap binding pending)
+- [-] Phase 10 — Live Cursors (awareness relay verified; UI pending)
+- [-] Phase 11 — Presence (verified incl. multi-tab; UI pending)
+- [-] Phase 12 — Comments (backend verified)
+- [-] Phase 13 — Version History (backend verified)
+- [-] Phase 14 — Notifications (backend + realtime delivery verified)
+- [x] Phase 15 — Redis and Distributed Architecture (2-process test with crash recovery)
+- [-] Phase 16 — Advanced Features (boards + uploads backend verified; whiteboard UI pending)
 - [ ] Phase 17 — Security Hardening
 - [ ] Phase 18 — Testing
 - [ ] Phase 19 — Performance and Scalability
@@ -32,14 +32,23 @@ Legend: `[x]` done (verified) · `[-]` in progress · `[ ]` pending · `[!]` blo
 - [ ] Phase 21 — Monitoring
 - [ ] Phase 22 — Final Documentation
 
-## Tests
-None executed yet.
+## Tests (last run 2026-11-24)
+| Suite | Result |
+|---|---|
+| `packages/shared` unit | 8/8 pass |
+| `apps/api/test/auth.test.ts` | 10/10 pass |
+| `apps/api/test/workspaces-documents.test.ts` | 8/8 pass |
+| `apps/api/test/collab.test.ts` | 10/10 pass |
+| `apps/api/test/features.test.ts` | 6/6 pass |
+| `apps/api/test/distributed.test.ts` | 2/2 pass (2 processes + Redis) |
 
-## Known bugs
-None yet.
+## Bugs found & fixed by tests
+- Reuse-detection logged revoked-by-logout tokens as theft → only rotated tokens count.
+- AUTO version created on first flush of docs without versions → baseline = session start.
+- Durability gap when receiving instance crashes before flush → all instances persist fan-out updates (ADR-012).
 
 ## Blockers
 None.
 
 ## Next exact action
-Create pnpm workspace, `packages/shared`, `apps/api`, `apps/web`, docker-compose for Postgres (5433) + Redis (6379).
+Scaffold `apps/web` (Next.js 16, Tailwind 4, shadcn-style UI), auth pages, app shell.
