@@ -1,0 +1,36 @@
+{
+  "name": "@syncspace/collab-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@syncspace/shared": "workspace:^"
+  },
+  "devDependencies": {
+    "lib0": "^0.2.120",
+    "socket.io-client": "^4.8.4",
+    "typescript": "~6.0.3",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "peerDependencies": {
+    "lib0": "^0.2.120",
+    "socket.io-client": "^4.8.4",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  }
+}
