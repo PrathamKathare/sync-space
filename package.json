@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @syncspace/shared build && pnpm -r --parallel --filter @syncspace/api --filter @syncspace/web --filter @syncspace/shared dev",
+    "dev": "pnpm --filter @syncspace/shared --filter @syncspace/collab-client build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
@@ -19,7 +19,8 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @syncspace/api db:migrate",
     "db:seed": "pnpm --filter @syncspace/api db:seed",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "db:deploy": "pnpm --filter @syncspace/api db:deploy"
   },
   "devDependencies": {
     "@eslint/js": "^9",

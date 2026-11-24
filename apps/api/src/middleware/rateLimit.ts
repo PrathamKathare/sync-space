@@ -20,6 +20,8 @@ function limiter(prefix: string, windowMs: number, limit: number): RequestHandle
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     store: store(prefix),
+    // If Redis is unreachable, let requests through rather than failing every API call (fail open).
+    passOnStoreError: true,
     // Authenticated traffic is keyed per user; anonymous per IP.
     keyGenerator: (req) => req.auth?.userId ?? ipKeyGenerator(req.ip ?? '0.0.0.0'),
     message: { error: { code: 'RATE_LIMITED', message: 'Too many requests, please slow down' } },

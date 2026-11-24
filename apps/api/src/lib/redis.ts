@@ -9,9 +9,12 @@ import { logger } from './logger.js';
  */
 function create(name: string): Redis | null {
   if (!env.REDIS_URL) return null;
+  const isCommandClient = name === 'cmd';
   const client = new Redis(env.REDIS_URL, {
     connectionName: `syncspace-${name}`,
-    maxRetriesPerRequest: 3,
+    // Commands on the request path (rate limits, presence) must fail fast during an outage.
+    maxRetriesPerRequest: isCommandClient ? 1 : 3,
+    ...(isCommandClient ? { commandTimeout: 800 } : {}),
     enableAutoPipelining: true,
     retryStrategy: (times) => Math.min(times * 200, 5000),
   });

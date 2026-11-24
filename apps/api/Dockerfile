@@ -9,7 +9,9 @@ FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/collab-client/package.json packages/collab-client/
-COPY apps/api/package.json apps/api/
+COPY apps/api/package.json apps/api/prisma.config.ts apps/api/
+# The schema is needed by the postinstall `prisma generate`.
+COPY apps/api/prisma apps/api/prisma
 RUN pnpm install --frozen-lockfile --filter @syncspace/api...
 COPY packages/shared packages/shared
 COPY apps/api apps/api

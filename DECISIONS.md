@@ -60,3 +60,8 @@ Format: context → decision → alternatives → consequences.
 * **Decision**: updates arriving over the `yjs:update` Redis channel are also appended to `YUpdate` by every instance holding the doc.
 * **Alternatives**: periodic state-vector reconciliation against the DB (expensive, still leaves a window); synchronous write before broadcast (adds DB latency to every keystroke).
 * **Consequences**: N× write amplification where N = number of instances that have the doc open (typically 1–2). Duplicate rows are harmless (Yjs updates are idempotent) and are folded by compaction.
+
+## ADR-013 Rate limiting fails open when Redis is unavailable
+* **Context**: `express-rate-limit` rejects requests with a 500 when its store errors, which would turn a Redis outage into a full API outage.
+* **Decision**: `passOnStoreError: true` — requests proceed without limiting while Redis is down.
+* **Consequences**: brute-force protection is temporarily weaker during a Redis outage (argon2's cost still slows password guessing); availability of the core product is preserved. `/ready` reports Redis as unhealthy so operators are alerted.

@@ -1,6 +1,6 @@
 # SyncSpace Architecture
 
-> Status: living document. Phase 0 design, refined as phases land. See `DECISIONS.md` for rationale.
+> Status: reflects the implemented system (all phases complete, 2026-11-24). See `DECISIONS.md` for rationale.
 
 ## 1. System overview
 
@@ -162,7 +162,7 @@ binary messages (`apps/api/src/realtime/yjs/*`, `apps/web/src/lib/collab/socket-
 
 1. Client emits `doc:join`; server authorizes, loads doc (`YSnapshot` + `YUpdate` rows after watermark) into an in-memory `Y.Doc` (per instance, ref-counted).
 2. Client sends **SyncStep1** (its state vector). Server replies **SyncStep2** (missing updates) and sends its own SyncStep1 so the client returns anything the server lacks (offline edits).
-3. Afterwards each local change produces an **Update** message. Server: authorizes write (`EDITOR` only — viewers/commenters may send SyncStep1 only), applies to its doc, broadcasts to `doc:<id>` (via Redis adapter → all instances), publishes the raw update on Redis channel `yjs:update` so other instances' in-memory docs stay current, and enqueues persistence.
+3. Afterwards each local change produces an **Update** message. Server: authorizes write (`EDITOR` only — viewers/commenters may send SyncStep1 only), applies to its doc, broadcasts to `doc:<id>` (via Redis adapter → all instances), publishes the raw update on Redis channel `syncspace:yjs:update` so other instances' in-memory docs stay current, and enqueues persistence. Instances that receive an update through that channel **also** persist it (ADR-012) so a crash of the receiving instance before its flush cannot lose data.
 4. **Persistence**: updates are buffered per doc and flushed every 400 ms as one merged `YUpdate` row. **Compaction** (> 100 rows, or when the last client leaves) runs in a transaction guarded by `pg_try_advisory_xact_lock`: snapshot + rows → `Y.encodeStateAsUpdate` → upsert `YSnapshot`, delete compacted rows. Derived data (plain-text `searchText` for search) is refreshed then too; an `AUTO` version is recorded if the last version is older than 10 min and content changed.
 5. **Recovery**: CRDT updates are idempotent and commutative, so duplicate delivery is harmless. On reconnect the provider re-joins and redoes step 1/2 in both directions, which heals any gap (client or server). Server restart: docs reload from Postgres. A crash can lose at most the 400 ms buffer server-side, and those updates are re-sent by clients on their next sync. Client-side `y-indexeddb` keeps an offline copy so a reload while offline does not lose edits.
 6. **Awareness**: relayed to the room; each instance keeps a server-side `Awareness` for its local sockets so it can broadcast removal of a socket's client IDs on disconnect. On join the server emits `yjs:awareness-query` so existing peers (possibly on other instances) re-announce their state.
@@ -180,9 +180,9 @@ pointing at `restoredFromId`). No history is ever deleted.
 | Use | Mechanism | Failure behaviour |
 |---|---|---|
 | Socket.IO cross-instance broadcast | `@socket.io/redis-adapter` (pub/sub) | if `REDIS_URL` unset → in-memory adapter (single instance) |
-| Yjs doc fan-out between instances | channel `yjs:update` (`{instanceId, docId, update}`) | clients heal via sync on reconnect |
+| Yjs doc fan-out between instances | channel `syncspace:yjs:update` (`{i: instanceId, d: docId, u: base64 update}`) | clients heal via sync on reconnect |
 | Presence | hash `presence:doc:<id>` / `presence:ws:<id>` field = socketId, JSON with `ts`; entries older than 45 s are expired on read; heartbeats every 15 s | stale entries expire automatically |
-| Rate limiting | `rate-limit-redis` store | memory store fallback |
+| Rate limiting | `rate-limit-redis` store (`rl:<scope>:<key>`) | memory store without Redis; **fails open** during an outage (ADR-013), commands time out after 800 ms |
 
 Redis Pub/Sub is **never** used as durable storage.
 
@@ -208,3 +208,25 @@ authorized endpoint (never public bucket URLs). SVG/HTML are not allowed (XSS). 
 * **PostgreSQL** → managed (Railway, Neon, Supabase, RDS). `prisma migrate deploy` on release.
 * **Redis** → managed (Upstash, Railway, ElastiCache).
 * **CI** → GitHub Actions: lint, typecheck, unit/integration tests with Postgres + Redis services, build, Playwright E2E.
+
+## 13. Performance (measured 2026-11-24, single dev instance on a laptop, Redis adapter enabled)
+
+| Scenario | Result |
+|---|---|
+| 60 clients, 3 docs, 5 edits/s each (280 edits/s, 79,800 deliveries) | p50 28 ms · p95 54 ms · p99 68 ms propagation; 0 lost deliveries; 0 diverged replicas |
+| 200 clients, 4 docs (load generator saturated at 413 edits/s, 303,800 deliveries) | 0 lost; 0 diverged; p50 567 ms — latency dominated by the single-process generator decoding ~20k updates/s |
+| Persistence batching | 10,400 client updates → 217 `YUpdate` inserts (~48:1) |
+
+Scaling levers: more API replicas (Redis adapter), Postgres connection pool (`max: 20` per
+instance), `YJS_FLUSH_INTERVAL_MS`, `YJS_COMPACT_THRESHOLD`. Hot documents are bounded by one
+Node event loop per instance holding them; extreme fan-out would warrant sharding documents to
+instances (consistent hashing) — not needed at current scale.
+
+## 14. Testing architecture
+
+* **Unit** — shared schemas/roles/ordering, web utilities.
+* **Integration** — Express app + real Postgres via Supertest (`apps/api/test/*.test.ts`), DB truncated between tests.
+* **Protocol** — real `SocketIOProvider` clients against an in-process server: convergence, viewer write rejection, offline/reconnect, restart persistence, awareness, presence, restore, live revocation.
+* **Distributed** — two spawned API processes sharing Postgres + Redis, including SIGKILL of one instance mid-edit.
+* **E2E** — Playwright, one isolated browser context per user.
+* **Load** — `apps/api/scripts/load-test.ts`.
