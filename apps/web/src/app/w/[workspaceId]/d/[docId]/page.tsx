@@ -23,7 +23,9 @@ export default function DocumentPage() {
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
         <FileQuestion className="size-10 text-muted-foreground" />
         <p className="text-lg font-semibold">Document not found</p>
-        <p className="text-sm text-muted-foreground">It may have been deleted, or you don&apos;t have access.</p>
+        <p className="text-sm text-muted-foreground">
+          It may have been deleted, or you don&apos;t have access.
+        </p>
         <Button variant="outline" asChild>
           <Link href={`/w/${workspaceId}`}>Back to workspace</Link>
         </Button>

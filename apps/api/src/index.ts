@@ -4,7 +4,10 @@ import { captureException } from './lib/sentry.js';
 import { startServer } from './server.js';
 
 const server = await startServer(env.PORT);
-logger.info({ port: server.port, env: env.NODE_ENV, redis: Boolean(env.REDIS_URL) }, 'SyncSpace API listening');
+logger.info(
+  { port: server.port, env: env.NODE_ENV, redis: Boolean(env.REDIS_URL) },
+  'SyncSpace API listening',
+);
 
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {

@@ -86,11 +86,17 @@ export class SharedDoc {
       const target = io.to(this.room);
       // Socket origin: everyone else in the room (all instances via the Redis adapter).
       const isSocket = typeof origin === 'object' && origin !== null && 'id' in origin;
-      (isSocket ? target.except((origin as Socket).id) : target).emit('yjs:sync', { docId: this.id, payload });
+      (isSocket ? target.except((origin as Socket).id) : target).emit('yjs:sync', {
+        docId: this.id,
+        payload,
+      });
     }
     if (redisPub) {
       redisPub
-        .publish(CHANNEL, JSON.stringify({ i: INSTANCE_ID, d: this.id, u: Buffer.from(update).toString('base64') }))
+        .publish(
+          CHANNEL,
+          JSON.stringify({ i: INSTANCE_ID, d: this.id, u: Buffer.from(update).toString('base64') }),
+        )
         .catch((err: unknown) => logger.warn({ err }, 'yjs fan-out publish failed'));
     }
     this.changedSinceVersion = true;
@@ -102,7 +108,8 @@ export class SharedDoc {
     origin: unknown,
   ): void => {
     const changed = added.concat(updated, removed);
-    const socket = typeof origin === 'object' && origin !== null && 'id' in origin ? (origin as Socket) : null;
+    const socket =
+      typeof origin === 'object' && origin !== null && 'id' in origin ? (origin as Socket) : null;
     if (socket) {
       const owned = this.holders.get(socket.id);
       if (owned) {
@@ -152,7 +159,9 @@ export class SharedDoc {
       }
       if (this.updatesSinceCompact >= env.YJS_COMPACT_THRESHOLD) {
         this.updatesSinceCompact = 0;
-        await compact(this.id).catch((err: unknown) => logger.warn({ err, docId: this.id }, 'compaction failed'));
+        await compact(this.id).catch((err: unknown) =>
+          logger.warn({ err, docId: this.id }, 'compaction failed'),
+        );
       }
       if (Date.now() - this.lastSearchTextAt > SEARCH_TEXT_INTERVAL_MS) {
         this.lastSearchTextAt = Date.now();
@@ -183,7 +192,12 @@ export class SharedDoc {
     try {
       const meta = await prisma.document.findUnique({ where: { id: this.id }, select: { title: true } });
       if (!meta) return;
-      await createVersion({ documentId: this.id, state: Y.encodeStateAsUpdate(this.doc), title: meta.title, reason: 'AUTO' });
+      await createVersion({
+        documentId: this.id,
+        state: Y.encodeStateAsUpdate(this.doc),
+        title: meta.title,
+        reason: 'AUTO',
+      });
       this.lastVersionAt = Date.now();
       this.changedSinceVersion = false;
     } catch (err) {
@@ -198,7 +212,10 @@ export class SharedDoc {
     await compact(this.id).catch((err: unknown) => logger.warn({ err, docId: this.id }, 'compaction failed'));
     await updateSearchText(this.id, this.doc, this.type);
     // Make sure a session that ends shortly after edits still leaves a restorable checkpoint.
-    if (this.changedSinceVersion && (this.lastVersionAt === null || Date.now() - (this.lastVersionAt ?? 0) > 60_000)) {
+    if (
+      this.changedSinceVersion &&
+      (this.lastVersionAt === null || Date.now() - (this.lastVersionAt ?? 0) > 60_000)
+    ) {
       await this.maybeAutoVersion(true);
     }
   }

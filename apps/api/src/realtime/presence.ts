@@ -47,7 +47,11 @@ class MemoryStore implements Store {
 class RedisStore implements Store {
   private key = (scope: string) => `presence:${scope}`;
   async set(scope: string, socketId: string, entry: PresenceEntry) {
-    await redis!.multi().hset(this.key(scope), socketId, JSON.stringify(entry)).pexpire(this.key(scope), 3_600_000).exec();
+    await redis!
+      .multi()
+      .hset(this.key(scope), socketId, JSON.stringify(entry))
+      .pexpire(this.key(scope), 3_600_000)
+      .exec();
   }
   async remove(scope: string, socketId: string) {
     await redis!.hdel(this.key(scope), socketId);

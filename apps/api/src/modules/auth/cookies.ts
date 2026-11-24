@@ -9,7 +9,10 @@ export const CSRF_HEADER = 'x-syncspace-csrf';
 
 const base: CookieOptions = { secure: env.COOKIE_SECURE, sameSite: 'lax' };
 
-export function setSessionCookies(res: Response, tokens: { accessToken: string; refreshToken?: string }): void {
+export function setSessionCookies(
+  res: Response,
+  tokens: { accessToken: string; refreshToken?: string },
+): void {
   const refreshMaxAge = env.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
   if (tokens.refreshToken) {
     res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
@@ -43,6 +46,7 @@ export function clearSessionCookies(res: Response): void {
 export function requireCsrfHeader(req: Request, _res: Response, next: NextFunction): void {
   if (req.get(CSRF_HEADER) !== '1') return next(forbidden('Missing CSRF header'));
   const origin = req.get('origin');
-  if (origin && !allowedOrigins.includes(origin.replace(/\/$/, ''))) return next(forbidden('Origin not allowed'));
+  if (origin && !allowedOrigins.includes(origin.replace(/\/$/, '')))
+    return next(forbidden('Origin not allowed'));
   next();
 }

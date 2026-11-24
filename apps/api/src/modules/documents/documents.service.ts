@@ -70,7 +70,9 @@ async function siblings(tx: Tx, workspaceId: string, parentId: string | null, ex
 async function rebalance(tx: Tx, workspaceId: string, parentId: string | null): Promise<void> {
   const list = await siblings(tx, workspaceId, parentId);
   await Promise.all(
-    list.map((s, i) => tx.document.update({ where: { id: s.id }, data: { position: (i + 1) * POSITION_STEP } })),
+    list.map((s, i) =>
+      tx.document.update({ where: { id: s.id }, data: { position: (i + 1) * POSITION_STEP } }),
+    ),
   );
 }
 
@@ -117,10 +119,19 @@ export async function createDocument(workspaceId: string, userId: string, input:
     }
     // A guest who creates a sub-page of a shared doc needs an explicit grant to keep seeing it.
     if (workspaceRole === 'GUEST') {
-      await tx.documentPermission.create({ data: { documentId: d.id, userId, role: 'EDITOR', grantedById: userId } });
+      await tx.documentPermission.create({
+        data: { documentId: d.id, userId, role: 'EDITOR', grantedById: userId },
+      });
     }
     await recordActivity(
-      { workspaceId, actorId: userId, type: 'document.created', entityType: 'document', entityId: d.id, data: { title: d.title, docType: d.type } },
+      {
+        workspaceId,
+        actorId: userId,
+        type: 'document.created',
+        entityType: 'document',
+        entityId: d.id,
+        data: { title: d.title, docType: d.type },
+      },
       tx,
     );
     return d;
@@ -165,7 +176,11 @@ export async function moveDocument(
     if (needsRebalance) await rebalance(tx, doc.workspaceId, parentId);
     return updated;
   });
-  emitToWorkspace(doc.workspaceId, 'tree:changed', { workspaceId: doc.workspaceId, documentId: doc.id, action: 'moved' });
+  emitToWorkspace(doc.workspaceId, 'tree:changed', {
+    workspaceId: doc.workspaceId,
+    documentId: doc.id,
+    action: 'moved',
+  });
   return moved;
 }
 
@@ -185,8 +200,19 @@ export async function trashDocument(doc: Document, userId: string): Promise<void
   const ids = await descendantIds(doc.id, false);
   const now = new Date();
   await prisma.document.updateMany({ where: { id: { in: ids } }, data: { deletedAt: now } });
-  await recordActivity({ workspaceId: doc.workspaceId, actorId: userId, type: 'document.trashed', entityType: 'document', entityId: doc.id, data: { title: doc.title, count: ids.length } });
-  emitToWorkspace(doc.workspaceId, 'tree:changed', { workspaceId: doc.workspaceId, documentId: doc.id, action: 'deleted' });
+  await recordActivity({
+    workspaceId: doc.workspaceId,
+    actorId: userId,
+    type: 'document.trashed',
+    entityType: 'document',
+    entityId: doc.id,
+    data: { title: doc.title, count: ids.length },
+  });
+  emitToWorkspace(doc.workspaceId, 'tree:changed', {
+    workspaceId: doc.workspaceId,
+    documentId: doc.id,
+    action: 'deleted',
+  });
 }
 
 export async function restoreDocument(doc: Document, userId: string): Promise<void> {
@@ -194,15 +220,35 @@ export async function restoreDocument(doc: Document, userId: string): Promise<vo
   const ids = await descendantIds(doc.id, true);
   await prisma.$transaction(async (tx) => {
     // Restore the subtree that was trashed together with this document.
-    await tx.document.updateMany({ where: { id: { in: ids }, deletedAt: doc.deletedAt }, data: { deletedAt: null } });
+    await tx.document.updateMany({
+      where: { id: { in: ids }, deletedAt: doc.deletedAt },
+      data: { deletedAt: null },
+    });
     if (doc.parentId) {
-      const parent = await tx.document.findUnique({ where: { id: doc.parentId }, select: { deletedAt: true } });
+      const parent = await tx.document.findUnique({
+        where: { id: doc.parentId },
+        select: { deletedAt: true },
+      });
       if (!parent || parent.deletedAt) {
         const sibs = await siblings(tx, doc.workspaceId, null, doc.id);
-        await tx.document.update({ where: { id: doc.id }, data: { parentId: null, position: positionForInsert(sibs, null).position } });
+        await tx.document.update({
+          where: { id: doc.id },
+          data: { parentId: null, position: positionForInsert(sibs, null).position },
+        });
       }
     }
   });
-  await recordActivity({ workspaceId: doc.workspaceId, actorId: userId, type: 'document.restored', entityType: 'document', entityId: doc.id, data: { title: doc.title } });
-  emitToWorkspace(doc.workspaceId, 'tree:changed', { workspaceId: doc.workspaceId, documentId: doc.id, action: 'restored' });
+  await recordActivity({
+    workspaceId: doc.workspaceId,
+    actorId: userId,
+    type: 'document.restored',
+    entityType: 'document',
+    entityId: doc.id,
+    data: { title: doc.title },
+  });
+  emitToWorkspace(doc.workspaceId, 'tree:changed', {
+    workspaceId: doc.workspaceId,
+    documentId: doc.id,
+    action: 'restored',
+  });
 }

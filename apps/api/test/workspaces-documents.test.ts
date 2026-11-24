@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RunningServer } from '../src/server.js';
-import { addMember, api, createDoc, createWorkspace, registerUser, resetDb, startTestServer } from './helpers.js';
+import {
+  addMember,
+  api,
+  createDoc,
+  createWorkspace,
+  registerUser,
+  resetDb,
+  startTestServer,
+} from './helpers.js';
 
 let server: RunningServer;
 beforeAll(async () => {
@@ -19,7 +27,10 @@ describe('workspaces', () => {
     expect(list.body.workspaces).toHaveLength(1);
     expect(list.body.workspaces[0]).toMatchObject({ name: 'Acme', role: 'OWNER', memberCount: 1 });
     const docs = await api(server, owner).get(`/api/workspaces/${ws.id}/documents`).expect(200);
-    expect(docs.body.documents.map((d: { title: string }) => d.title).sort()).toEqual(['Getting started', 'Team board']);
+    expect(docs.body.documents.map((d: { title: string }) => d.title).sort()).toEqual([
+      'Getting started',
+      'Team board',
+    ]);
   });
 
   it('isolates workspaces: outsiders get 404 for every resource', async () => {
@@ -52,8 +63,14 @@ describe('workspaces', () => {
     await api(server, member).patch(`/api/workspaces/${ws.id}`).send({ name: 'X' }).expect(403);
     await api(server, admin).patch(`/api/workspaces/${ws.id}`).send({ name: 'Renamed' }).expect(200);
     // Admins cannot promote to admin; owner can.
-    await api(server, admin).patch(`/api/workspaces/${ws.id}/members/${member.id}`).send({ role: 'ADMIN' }).expect(403);
-    await api(server, owner).patch(`/api/workspaces/${ws.id}/members/${member.id}`).send({ role: 'GUEST' }).expect(200);
+    await api(server, admin)
+      .patch(`/api/workspaces/${ws.id}/members/${member.id}`)
+      .send({ role: 'ADMIN' })
+      .expect(403);
+    await api(server, owner)
+      .patch(`/api/workspaces/${ws.id}/members/${member.id}`)
+      .send({ role: 'GUEST' })
+      .expect(200);
     // Owner cannot be demoted or removed.
     await api(server, admin).delete(`/api/workspaces/${ws.id}/members/${owner.id}`).expect(403);
     await api(server, owner).post(`/api/workspaces/${ws.id}/leave`).expect(400);
@@ -67,7 +84,10 @@ describe('workspaces', () => {
     const invitee = await registerUser(server, 'Invitee');
     const other = await registerUser(server, 'Other');
     const ws = await createWorkspace(server, owner);
-    const inv = await api(server, owner).post(`/api/workspaces/${ws.id}/invitations`).send({ email: invitee.email, role: 'MEMBER' }).expect(201);
+    const inv = await api(server, owner)
+      .post(`/api/workspaces/${ws.id}/invitations`)
+      .send({ email: invitee.email, role: 'MEMBER' })
+      .expect(201);
     const token = String(inv.body.invitation.inviteUrl).split('/invite/')[1]!;
     const preview = await api(server).get(`/api/invitations/${token}`).expect(200);
     expect(preview.body.invitation).toMatchObject({ email: invitee.email, accepted: false, expired: false });
@@ -89,10 +109,15 @@ describe('documents', () => {
     const b = await createDoc(server, owner, ws.id, { title: 'B', parentId: a.id });
     const c = await createDoc(server, owner, ws.id, { title: 'C', parentId: b.id });
     await api(server, owner).post(`/api/documents/${a.id}/move`).send({ parentId: c.id }).expect(400);
-    await api(server, owner).post(`/api/documents/${c.id}/move`).send({ parentId: null, beforeId: a.id }).expect(200);
+    await api(server, owner)
+      .post(`/api/documents/${c.id}/move`)
+      .send({ parentId: null, beforeId: a.id })
+      .expect(200);
     const docs = await api(server, owner).get(`/api/workspaces/${ws.id}/documents`).expect(200);
     const roots = docs.body.documents.filter((d: { parentId: string | null }) => d.parentId === null);
-    const order = roots.sort((x: { position: number }, y: { position: number }) => x.position - y.position).map((d: { title: string }) => d.title);
+    const order = roots
+      .sort((x: { position: number }, y: { position: number }) => x.position - y.position)
+      .map((d: { title: string }) => d.title);
     expect(order.indexOf('C')).toBeLessThan(order.indexOf('A'));
   });
 
@@ -104,7 +129,9 @@ describe('documents', () => {
     await api(server, owner).delete(`/api/documents/${parent.id}`).expect(204);
     await api(server, owner).get(`/api/documents/${child.id}`).expect(200); // still readable via id (shows trashed)
     const trash = await api(server, owner).get(`/api/workspaces/${ws.id}/documents?trash=1`).expect(200);
-    expect(trash.body.documents.map((d: { id: string }) => d.id).sort()).toEqual([parent.id, child.id].sort());
+    expect(trash.body.documents.map((d: { id: string }) => d.id).sort()).toEqual(
+      [parent.id, child.id].sort(),
+    );
     await api(server, owner).delete(`/api/documents/${child.id}/permanent`).expect(204);
     await api(server, owner).post(`/api/documents/${parent.id}/restore`).expect(200);
     const live = await api(server, owner).get(`/api/workspaces/${ws.id}/documents`).expect(200);
@@ -125,7 +152,10 @@ describe('documents', () => {
     await api(server, owner).get(`/api/documents/${priv.id}`).expect(200); // owner/admin see everything
 
     // Share the public doc with an outsider as VIEWER → they become a GUEST.
-    await api(server, owner).post(`/api/documents/${pub.id}/permissions`).send({ email: guest.email, role: 'VIEWER' }).expect(201);
+    await api(server, owner)
+      .post(`/api/documents/${pub.id}/permissions`)
+      .send({ email: guest.email, role: 'VIEWER' })
+      .expect(201);
     const guestDocs = await api(server, guest).get(`/api/workspaces/${ws.id}/documents`).expect(200);
     expect(guestDocs.body.documents.map((d: { id: string }) => d.id)).toEqual([pub.id]);
     expect(guestDocs.body.documents[0].role).toBe('VIEWER');
@@ -135,14 +165,19 @@ describe('documents', () => {
     await api(server, guest).post(`/api/workspaces/${ws.id}/documents`).send({ title: 'x' }).expect(403);
 
     // Upgrade to commenter → can comment, not edit
-    await api(server, owner).post(`/api/documents/${pub.id}/permissions`).send({ email: guest.email, role: 'COMMENTER' }).expect(201);
+    await api(server, owner)
+      .post(`/api/documents/${pub.id}/permissions`)
+      .send({ email: guest.email, role: 'COMMENTER' })
+      .expect(201);
     await api(server, guest).post(`/api/documents/${pub.id}/comments`).send({ body: 'hi' }).expect(201);
     await api(server, owner).delete(`/api/documents/${pub.id}/permissions/${guest.id}`).expect(204);
     await api(server, guest).get(`/api/documents/${pub.id}`).expect(404);
 
     // Share notification was delivered
     const notes = await api(server, guest).get('/api/notifications').expect(200);
-    expect(notes.body.items.filter((n: { type: string }) => n.type === 'SHARE').length).toBeGreaterThanOrEqual(1);
+    expect(
+      notes.body.items.filter((n: { type: string }) => n.type === 'SHARE').length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it('searches titles and content, respecting access', async () => {
@@ -157,10 +192,14 @@ describe('documents', () => {
     const memberRes = await api(server, member).get(`/api/workspaces/${ws.id}/search?q=roadmap`).expect(200);
     expect(memberRes.body.results.map((r: { title: string }) => r.title)).toEqual(['Quarterly roadmap']);
     // Starter page content is searchable
-    const content = await api(server, owner).get(`/api/workspaces/${ws.id}/search?q=collaborative`).expect(200);
+    const content = await api(server, owner)
+      .get(`/api/workspaces/${ws.id}/search?q=collaborative`)
+      .expect(200);
     expect(content.body.results.some((r: { title: string }) => r.title === 'Getting started')).toBe(true);
     // LIKE wildcards are escaped
-    const wild = await api(server, owner).get(`/api/workspaces/${ws.id}/search?q=${encodeURIComponent('%')}`).expect(200);
+    const wild = await api(server, owner)
+      .get(`/api/workspaces/${ws.id}/search?q=${encodeURIComponent('%')}`)
+      .expect(200);
     expect(wild.body.results).toHaveLength(0);
   });
 });

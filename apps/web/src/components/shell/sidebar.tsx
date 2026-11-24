@@ -2,7 +2,19 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, ChevronsUpDown, FolderOpen, Home, LogOut, Moon, Plus, Search, Settings, Trash2, UserCog } from 'lucide-react';
+import {
+  Check,
+  ChevronsUpDown,
+  FolderOpen,
+  Home,
+  LogOut,
+  Moon,
+  Plus,
+  Search,
+  Settings,
+  Trash2,
+  UserCog,
+} from 'lucide-react';
 import { hasWorkspaceRole, type WorkspaceDTO } from '@syncspace/shared';
 import {
   DropdownMenu,
@@ -25,10 +37,23 @@ import { PresenceAvatars } from './presence-avatars';
 import { SearchDialog } from './search-dialog';
 import { toggleTheme } from './theme';
 
-function NavLink({ href, icon: Icon, children, onClick }: { href?: string; icon: typeof Home; children: React.ReactNode; onClick?: () => void }) {
+function NavLink({
+  href,
+  icon: Icon,
+  children,
+  onClick,
+}: {
+  href?: string;
+  icon: typeof Home;
+  children: React.ReactNode;
+  onClick?: () => void;
+}) {
   const pathname = usePathname();
   const active = href && pathname === href;
-  const cls = cn('flex h-7 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground', active && 'bg-accent text-foreground font-medium');
+  const cls = cn(
+    'flex h-7 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground',
+    active && 'bg-accent text-foreground font-medium',
+  );
   if (!href) {
     return (
       <button className={cls} onClick={onClick}>
@@ -69,7 +94,10 @@ export function Sidebar({ workspace }: { workspace: WorkspaceDTO }) {
     <aside className="flex h-full w-64 shrink-0 flex-col border-r bg-sidebar">
       <div className="p-2">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent" data-testid="workspace-switcher">
+          <DropdownMenuTrigger
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent"
+            data-testid="workspace-switcher"
+          >
             <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
               {workspace.icon || workspace.name[0]?.toUpperCase()}
             </span>
@@ -83,7 +111,9 @@ export function Sidebar({ workspace }: { workspace: WorkspaceDTO }) {
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             {workspaces?.map((w) => (
               <DropdownMenuItem key={w.id} onSelect={() => router.push(`/w/${w.id}`)}>
-                <span className="flex size-5 items-center justify-center rounded bg-primary/15 text-[11px] font-semibold text-primary">{w.icon || w.name[0]?.toUpperCase()}</span>
+                <span className="flex size-5 items-center justify-center rounded bg-primary/15 text-[11px] font-semibold text-primary">
+                  {w.icon || w.name[0]?.toUpperCase()}
+                </span>
                 <span className="flex-1 truncate">{w.name}</span>
                 {w.id === workspace.id && <Check />}
               </DropdownMenuItem>
@@ -125,7 +155,11 @@ export function Sidebar({ workspace }: { workspace: WorkspaceDTO }) {
             ))}
           </div>
         ) : (
-          <DocTree workspaceId={workspace.id} docs={docs ?? []} canCreateRoot={hasWorkspaceRole(workspace.role, 'MEMBER')} />
+          <DocTree
+            workspaceId={workspace.id}
+            docs={docs ?? []}
+            canCreateRoot={hasWorkspaceRole(workspace.role, 'MEMBER')}
+          />
         )}
       </div>
 
@@ -137,7 +171,10 @@ export function Sidebar({ workspace }: { workspace: WorkspaceDTO }) {
           </div>
         )}
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent" data-testid="user-menu">
+          <DropdownMenuTrigger
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent"
+            data-testid="user-menu"
+          >
             {user && <Avatar name={user.name} color={user.color} src={user.avatarUrl} size={26} />}
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{user?.name}</div>

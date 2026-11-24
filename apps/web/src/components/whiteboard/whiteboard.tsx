@@ -71,7 +71,8 @@ function readShape(id: string, m: Y.Map<unknown>): Shape {
 }
 
 const paint = (c: string) => (c === 'ink' ? 'var(--foreground)' : c);
-const tint = (c: string) => (c === 'ink' ? 'color-mix(in oklch, var(--foreground) 7%, transparent)' : `${c}14`);
+const tint = (c: string) =>
+  c === 'ink' ? 'color-mix(in oklch, var(--foreground) 7%, transparent)' : `${c}14`;
 
 function pathD(points: number[]): string {
   if (points.length < 2) return '';
@@ -108,7 +109,10 @@ export function WhiteboardView({
   readOnly?: boolean;
 }) {
   const shapesMap = useMemo(() => doc.getMap<Y.Map<unknown>>(FIELD), [doc]);
-  const undo = useMemo(() => new Y.UndoManager(shapesMap, { trackedOrigins: new Set([LOCAL]), captureTimeout: 300 }), [shapesMap]);
+  const undo = useMemo(
+    () => new Y.UndoManager(shapesMap, { trackedOrigins: new Set([LOCAL]), captureTimeout: 300 }),
+    [shapesMap],
+  );
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [tool, setTool] = useState<Tool>(readOnly ? 'hand' : 'pen');
   const [color, setColor] = useState(COLORS[0]!);
@@ -346,7 +350,8 @@ export function WhiteboardView({
   useEffect(() => {
     if (readOnly) return;
     const onKey = (e: KeyboardEvent) => {
-      if (editing || (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable="true"]')) return;
+      if (editing || (e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable="true"]'))
+        return;
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -359,7 +364,17 @@ export function WhiteboardView({
         removeShape(selected);
         setSelected(null);
       } else if (!mod) {
-        const map: Record<string, Tool> = { v: 'select', h: 'hand', p: 'pen', r: 'rect', o: 'ellipse', a: 'arrow', n: 'note', t: 'text', e: 'eraser' };
+        const map: Record<string, Tool> = {
+          v: 'select',
+          h: 'hand',
+          p: 'pen',
+          r: 'rect',
+          o: 'ellipse',
+          a: 'arrow',
+          n: 'note',
+          t: 'text',
+          e: 'eraser',
+        };
         const t = map[e.key.toLowerCase()];
         if (t) setTool(t);
       }
@@ -387,10 +402,20 @@ export function WhiteboardView({
   const editingShape = shapes.find((s) => s.id === editing);
 
   return (
-    <div className="relative h-full w-full select-none overflow-hidden bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:24px_24px]" data-testid="whiteboard">
+    <div
+      className="relative h-full w-full select-none overflow-hidden bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:24px_24px]"
+      data-testid="whiteboard"
+    >
       <svg
         ref={svgRef}
-        className={cn('h-full w-full touch-none', tool === 'hand' || readOnly ? 'cursor-grab' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair')}
+        className={cn(
+          'h-full w-full touch-none',
+          tool === 'hand' || readOnly
+            ? 'cursor-grab'
+            : tool === 'select'
+              ? 'cursor-default'
+              : 'cursor-crosshair',
+        )}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -403,7 +428,15 @@ export function WhiteboardView({
         }}
       >
         <defs>
-          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <marker
+            id="arrowhead"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
             <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
           </marker>
         </defs>
@@ -415,8 +448,21 @@ export function WhiteboardView({
               case 'path':
                 return (
                   <g key={s.id} {...common}>
-                    <path d={pathD(s.points)} stroke="transparent" strokeWidth={Math.max(12, s.stroke + 8)} fill="none" />
-                    <path d={pathD(s.points)} stroke={paint(s.color)} strokeWidth={s.stroke} fill="none" strokeLinecap="round" strokeLinejoin="round" className={cn(sel && 'drop-shadow-[0_0_3px_var(--ring)]')} />
+                    <path
+                      d={pathD(s.points)}
+                      stroke="transparent"
+                      strokeWidth={Math.max(12, s.stroke + 8)}
+                      fill="none"
+                    />
+                    <path
+                      d={pathD(s.points)}
+                      stroke={paint(s.color)}
+                      strokeWidth={s.stroke}
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={cn(sel && 'drop-shadow-[0_0_3px_var(--ring)]')}
+                    />
                   </g>
                 );
               case 'arrow': {
@@ -424,25 +470,80 @@ export function WhiteboardView({
                 return (
                   <g key={s.id} {...common}>
                     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={14} />
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={paint(s.color)} strokeWidth={s.stroke} markerEnd="url(#arrowhead)" strokeLinecap="round" className={cn(sel && 'drop-shadow-[0_0_3px_var(--ring)]')} />
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={paint(s.color)}
+                      strokeWidth={s.stroke}
+                      markerEnd="url(#arrowhead)"
+                      strokeLinecap="round"
+                      className={cn(sel && 'drop-shadow-[0_0_3px_var(--ring)]')}
+                    />
                   </g>
                 );
               }
               case 'rect': {
                 const r = normRect(s);
-                return <rect key={s.id} {...common} x={r.x} y={r.y} width={r.w} height={r.h} rx={6} stroke={paint(s.color)} strokeWidth={s.stroke} fill={tint(s.color)} strokeDasharray={sel ? '6 4' : undefined} />;
+                return (
+                  <rect
+                    key={s.id}
+                    {...common}
+                    x={r.x}
+                    y={r.y}
+                    width={r.w}
+                    height={r.h}
+                    rx={6}
+                    stroke={paint(s.color)}
+                    strokeWidth={s.stroke}
+                    fill={tint(s.color)}
+                    strokeDasharray={sel ? '6 4' : undefined}
+                  />
+                );
               }
               case 'ellipse': {
                 const r = normRect(s);
-                return <ellipse key={s.id} {...common} cx={r.x + r.w / 2} cy={r.y + r.h / 2} rx={r.w / 2} ry={r.h / 2} stroke={paint(s.color)} strokeWidth={s.stroke} fill={tint(s.color)} strokeDasharray={sel ? '6 4' : undefined} />;
+                return (
+                  <ellipse
+                    key={s.id}
+                    {...common}
+                    cx={r.x + r.w / 2}
+                    cy={r.y + r.h / 2}
+                    rx={r.w / 2}
+                    ry={r.h / 2}
+                    stroke={paint(s.color)}
+                    strokeWidth={s.stroke}
+                    fill={tint(s.color)}
+                    strokeDasharray={sel ? '6 4' : undefined}
+                  />
+                );
               }
               case 'note':
                 return (
                   <g key={s.id} {...common}>
-                    <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={4} fill={NOTE_COLORS[s.color] ?? '#fef3c7'} stroke={sel ? 'var(--ring)' : 'rgba(0,0,0,0.08)'} strokeWidth={sel ? 2 : 1} filter="drop-shadow(0 2px 3px rgba(0,0,0,0.12))" />
+                    <rect
+                      x={s.x}
+                      y={s.y}
+                      width={s.w}
+                      height={s.h}
+                      rx={4}
+                      fill={NOTE_COLORS[s.color] ?? '#fef3c7'}
+                      stroke={sel ? 'var(--ring)' : 'rgba(0,0,0,0.08)'}
+                      strokeWidth={sel ? 2 : 1}
+                      filter="drop-shadow(0 2px 3px rgba(0,0,0,0.12))"
+                    />
                     {editing !== s.id && (
-                      <foreignObject x={s.x + 8} y={s.y + 8} width={s.w - 16} height={s.h - 16} pointerEvents="none">
-                        <div className="h-full overflow-hidden whitespace-pre-wrap break-words text-[13px] leading-snug text-neutral-800">{s.text || (readOnly ? '' : 'Double-click to edit')}</div>
+                      <foreignObject
+                        x={s.x + 8}
+                        y={s.y + 8}
+                        width={s.w - 16}
+                        height={s.h - 16}
+                        pointerEvents="none"
+                      >
+                        <div className="h-full overflow-hidden whitespace-pre-wrap break-words text-[13px] leading-snug text-neutral-800">
+                          {s.text || (readOnly ? '' : 'Double-click to edit')}
+                        </div>
                       </foreignObject>
                     )}
                   </g>
@@ -450,7 +551,15 @@ export function WhiteboardView({
               case 'text':
                 return (
                   <g key={s.id} {...common}>
-                    <rect x={s.x - 4} y={s.y - 2} width={s.w} height={s.h} fill="transparent" stroke={sel ? 'var(--ring)' : 'none'} strokeDasharray="4 3" />
+                    <rect
+                      x={s.x - 4}
+                      y={s.y - 2}
+                      width={s.w}
+                      height={s.h}
+                      fill="transparent"
+                      stroke={sel ? 'var(--ring)' : 'none'}
+                      strokeDasharray="4 3"
+                    />
                     {editing !== s.id && (
                       <text x={s.x} y={s.y + 22} fill={paint(s.color)} fontSize={20} fontWeight={500}>
                         {s.text || (readOnly ? '' : 'Text')}
@@ -461,30 +570,57 @@ export function WhiteboardView({
             }
           })}
           {editingShape && (
-            <foreignObject x={editingShape.x + (editingShape.type === 'note' ? 6 : -4)} y={editingShape.y + (editingShape.type === 'note' ? 6 : 0)} width={editingShape.w - (editingShape.type === 'note' ? 12 : 0)} height={editingShape.type === 'note' ? editingShape.h - 12 : 40}>
+            <foreignObject
+              x={editingShape.x + (editingShape.type === 'note' ? 6 : -4)}
+              y={editingShape.y + (editingShape.type === 'note' ? 6 : 0)}
+              width={editingShape.w - (editingShape.type === 'note' ? 12 : 0)}
+              height={editingShape.type === 'note' ? editingShape.h - 12 : 40}
+            >
               <textarea
                 autoFocus
                 defaultValue={editingShape.text}
-                className={cn('h-full w-full resize-none bg-transparent outline-none', editingShape.type === 'note' ? 'text-[13px] leading-snug text-neutral-800' : 'text-xl font-medium')}
+                className={cn(
+                  'h-full w-full resize-none bg-transparent outline-none',
+                  editingShape.type === 'note'
+                    ? 'text-[13px] leading-snug text-neutral-800'
+                    : 'text-xl font-medium',
+                )}
                 style={editingShape.type === 'text' ? { color: paint(editingShape.color) } : undefined}
                 onPointerDown={(e) => e.stopPropagation()}
                 onBlur={(e) => {
                   const text = e.target.value.slice(0, 2000);
                   if (editingShape.type === 'text' && !text.trim()) removeShape(editingShape.id);
-                  else updateShape(editingShape.id, { text, ...(editingShape.type === 'text' ? { w: Math.max(60, text.length * 11 + 16) } : {}) });
+                  else
+                    updateShape(editingShape.id, {
+                      text,
+                      ...(editingShape.type === 'text' ? { w: Math.max(60, text.length * 11 + 16) } : {}),
+                    });
                   setEditing(null);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) (e.target as HTMLTextAreaElement).blur();
+                  if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey)))
+                    (e.target as HTMLTextAreaElement).blur();
                 }}
               />
             </foreignObject>
           )}
           {pointers.map((p) => (
-            <g key={p.clientId} transform={`translate(${p.x} ${p.y}) scale(${1 / view.zoom})`} pointerEvents="none">
-              <path d="M0 0 L0 16 L4.5 12 L8 19 L10.5 18 L7 11 L13 11 Z" fill={p.color} stroke="white" strokeWidth={1.2} />
+            <g
+              key={p.clientId}
+              transform={`translate(${p.x} ${p.y}) scale(${1 / view.zoom})`}
+              pointerEvents="none"
+            >
+              <path
+                d="M0 0 L0 16 L4.5 12 L8 19 L10.5 18 L7 11 L13 11 Z"
+                fill={p.color}
+                stroke="white"
+                strokeWidth={1.2}
+              />
               <foreignObject x={12} y={14} width={160} height={24}>
-                <span className="inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold text-white" style={{ backgroundColor: p.color }}>
+                <span
+                  className="inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                  style={{ backgroundColor: p.color }}
+                >
                   {p.name}
                 </span>
               </foreignObject>
@@ -494,7 +630,11 @@ export function WhiteboardView({
       </svg>
 
       {!readOnly && (
-        <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1 rounded-xl border bg-background/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Whiteboard tools">
+        <div
+          className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1 rounded-xl border bg-background/95 p-1 shadow-lg backdrop-blur"
+          role="toolbar"
+          aria-label="Whiteboard tools"
+        >
           {tools.map((t) => (
             <Tooltip key={t.id} content={t.label} side="bottom">
               <button
@@ -502,7 +642,11 @@ export function WhiteboardView({
                 aria-label={t.label}
                 aria-pressed={tool === t.id}
                 data-testid={`wb-tool-${t.id}`}
-                className={cn('flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4', tool === t.id && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground')}
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4',
+                  tool === t.id &&
+                    'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
+                )}
               >
                 <t.icon />
               </button>
@@ -517,24 +661,43 @@ export function WhiteboardView({
                 if (selected) updateShape(selected, { color: c });
               }}
               aria-label={`Color ${c}`}
-              className={cn('size-5 rounded-full ring-offset-2 ring-offset-background', color === c && 'ring-2 ring-ring')}
+              className={cn(
+                'size-5 rounded-full ring-offset-2 ring-offset-background',
+                color === c && 'ring-2 ring-ring',
+              )}
               style={{ backgroundColor: paint(c) }}
             />
           ))}
           <span className="mx-1 h-6 w-px bg-border" />
           {[2, 4, 8].map((w) => (
-            <button key={w} onClick={() => setStroke(w)} aria-label={`Stroke ${w}`} className={cn('flex size-8 items-center justify-center rounded-lg hover:bg-accent', stroke === w && 'bg-accent')}>
+            <button
+              key={w}
+              onClick={() => setStroke(w)}
+              aria-label={`Stroke ${w}`}
+              className={cn(
+                'flex size-8 items-center justify-center rounded-lg hover:bg-accent',
+                stroke === w && 'bg-accent',
+              )}
+            >
               <span className="rounded-full bg-foreground" style={{ width: w + 2, height: w + 2 }} />
             </button>
           ))}
           <span className="mx-1 h-6 w-px bg-border" />
           <Tooltip content="Undo (Ctrl+Z)" side="bottom">
-            <button onClick={() => undo.undo()} className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent" aria-label="Undo">
+            <button
+              onClick={() => undo.undo()}
+              className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"
+              aria-label="Undo"
+            >
               <Undo2 className="size-4" />
             </button>
           </Tooltip>
           <Tooltip content="Redo (Ctrl+Shift+Z)" side="bottom">
-            <button onClick={() => undo.redo()} className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent" aria-label="Redo">
+            <button
+              onClick={() => undo.redo()}
+              className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"
+              aria-label="Redo"
+            >
               <Redo2 className="size-4" />
             </button>
           </Tooltip>
@@ -554,13 +717,25 @@ export function WhiteboardView({
         </div>
       )}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg border bg-background/95 p-1 text-xs shadow">
-        <button className="flex size-7 items-center justify-center rounded hover:bg-accent" onClick={() => setView((v) => ({ ...v, zoom: Math.max(0.2, v.zoom / 1.2) }))} aria-label="Zoom out">
+        <button
+          className="flex size-7 items-center justify-center rounded hover:bg-accent"
+          onClick={() => setView((v) => ({ ...v, zoom: Math.max(0.2, v.zoom / 1.2) }))}
+          aria-label="Zoom out"
+        >
           <ZoomOut className="size-4" />
         </button>
-        <button className="w-12 text-center tabular-nums hover:underline" onClick={() => setView({ x: 0, y: 0, zoom: 1 })} title="Reset view">
+        <button
+          className="w-12 text-center tabular-nums hover:underline"
+          onClick={() => setView({ x: 0, y: 0, zoom: 1 })}
+          title="Reset view"
+        >
           {Math.round(view.zoom * 100)}%
         </button>
-        <button className="flex size-7 items-center justify-center rounded hover:bg-accent" onClick={() => setView((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.2) }))} aria-label="Zoom in">
+        <button
+          className="flex size-7 items-center justify-center rounded hover:bg-accent"
+          onClick={() => setView((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.2) }))}
+          aria-label="Zoom in"
+        >
           <ZoomIn className="size-4" />
         </button>
       </div>

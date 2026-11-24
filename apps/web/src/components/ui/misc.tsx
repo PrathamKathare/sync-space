@@ -24,7 +24,12 @@ export function Avatar({
         ring && 'ring-2 ring-background',
         className,
       )}
-      style={{ width: size, height: size, fontSize: Math.max(10, size * 0.38), backgroundColor: color ?? '#6366f1' }}
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.max(10, size * 0.38),
+        backgroundColor: color ?? '#6366f1',
+      }}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -36,7 +41,11 @@ export function Avatar({
   );
 }
 
-export function Badge({ className, variant = 'default', ...props }: React.HTMLAttributes<HTMLSpanElement> & { variant?: 'default' | 'secondary' | 'outline' | 'success' }) {
+export function Badge({
+  className,
+  variant = 'default',
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement> & { variant?: 'default' | 'secondary' | 'outline' | 'success' }) {
   return (
     <span
       className={cn(
@@ -57,7 +66,9 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 }
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border bg-card text-card-foreground shadow-xs', className)} {...props} />;
+  return (
+    <div className={cn('rounded-xl border bg-card text-card-foreground shadow-xs', className)} {...props} />
+  );
 }
 
 export function Separator({ className }: { className?: string }) {
@@ -65,10 +76,28 @@ export function Separator({ className }: { className?: string }) {
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <span className={cn('inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent', className)} aria-label="Loading" />;
+  return (
+    <span
+      className={cn(
+        'inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent',
+        className,
+      )}
+      aria-label="Loading"
+    />
+  );
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: string; action?: React.ReactNode }) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-10 text-center">
       {icon && <div className="text-muted-foreground [&_svg]:size-8">{icon}</div>}

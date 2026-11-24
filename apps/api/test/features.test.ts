@@ -51,10 +51,19 @@ describe('comments & notifications', () => {
     await waitFor(() => received.some((n) => n.type === 'MENTION'));
     expect(received[0]!.data.documentId).toBe(doc.id);
 
-    await api(server, member).post(`/api/documents/${doc.id}/comments`).send({ body: 'Looks good', parentId: root.body.comment.id }).expect(201);
+    await api(server, member)
+      .post(`/api/documents/${doc.id}/comments`)
+      .send({ body: 'Looks good', parentId: root.body.comment.id })
+      .expect(201);
     // Nested reply is rejected
-    const reply = await api(server, owner).post(`/api/documents/${doc.id}/comments`).send({ body: 'thanks', parentId: root.body.comment.id }).expect(201);
-    await api(server, owner).post(`/api/documents/${doc.id}/comments`).send({ body: 'x', parentId: reply.body.comment.id }).expect(400);
+    const reply = await api(server, owner)
+      .post(`/api/documents/${doc.id}/comments`)
+      .send({ body: 'thanks', parentId: root.body.comment.id })
+      .expect(201);
+    await api(server, owner)
+      .post(`/api/documents/${doc.id}/comments`)
+      .send({ body: 'x', parentId: reply.body.comment.id })
+      .expect(400);
 
     const list = await api(server, member).get(`/api/documents/${doc.id}/comments`).expect(200);
     expect(list.body.comments).toHaveLength(1);
@@ -69,7 +78,10 @@ describe('comments & notifications', () => {
     expect(resolved.body.comments[0].resolvedBy.id).toBe(member.id);
 
     // Only authors edit; author or admins delete
-    await api(server, member).patch(`/api/comments/${root.body.comment.id}`).send({ body: 'hijack' }).expect(403);
+    await api(server, member)
+      .patch(`/api/comments/${root.body.comment.id}`)
+      .send({ body: 'hijack' })
+      .expect(403);
     await api(server, member).delete(`/api/comments/${root.body.comment.id}`).expect(403);
     await api(server, owner).delete(`/api/comments/${root.body.comment.id}`).expect(204);
     const after = await api(server, owner).get(`/api/documents/${doc.id}/comments`).expect(200);
@@ -80,7 +92,9 @@ describe('comments & notifications', () => {
     expect(count.body.count).toBeGreaterThanOrEqual(2);
     const first = (await api(server, member).get('/api/notifications').expect(200)).body.items[0];
     await api(server, owner).post(`/api/notifications/${first.id}/read`).expect(200); // other user: no effect
-    expect((await api(server, member).get('/api/notifications/unread-count')).body.count).toBe(count.body.count);
+    expect((await api(server, member).get('/api/notifications/unread-count')).body.count).toBe(
+      count.body.count,
+    );
     await api(server, member).post('/api/notifications/read-all').expect(200);
     expect((await api(server, member).get('/api/notifications/unread-count')).body.count).toBe(0);
   });
@@ -94,7 +108,9 @@ describe('comments & notifications', () => {
       .send({ body: 'hey', mentionIds: [member.id, outsider.id] })
       .expect(201);
     const mentions = async (u: typeof member) =>
-      (await api(server, u).get('/api/notifications').expect(200)).body.items.filter((n: { type: string }) => n.type === 'MENTION');
+      (await api(server, u).get('/api/notifications').expect(200)).body.items.filter(
+        (n: { type: string }) => n.type === 'MENTION',
+      );
     expect(await mentions(member)).toHaveLength(0);
     expect(await mentions(outsider)).toHaveLength(0);
   });
@@ -113,10 +129,24 @@ describe('kanban boards', () => {
 
     const initial = await api(server, member).get(`/api/documents/${board.id}/board`).expect(200);
     const [todo, doing] = initial.body.board.columns;
-    expect(initial.body.board.columns.map((c: { title: string }) => c.title)).toEqual(['To do', 'In progress', 'Done']);
+    expect(initial.body.board.columns.map((c: { title: string }) => c.title)).toEqual([
+      'To do',
+      'In progress',
+      'Done',
+    ]);
 
-    const c1 = (await api(server, owner).post(`/api/documents/${board.id}/board/cards`).send({ columnId: todo.id, title: 'One' }).expect(201)).body.card;
-    const c2 = (await api(server, owner).post(`/api/documents/${board.id}/board/cards`).send({ columnId: todo.id, title: 'Two' }).expect(201)).body.card;
+    const c1 = (
+      await api(server, owner)
+        .post(`/api/documents/${board.id}/board/cards`)
+        .send({ columnId: todo.id, title: 'One' })
+        .expect(201)
+    ).body.card;
+    const c2 = (
+      await api(server, owner)
+        .post(`/api/documents/${board.id}/board/cards`)
+        .send({ columnId: todo.id, title: 'Two' })
+        .expect(201)
+    ).body.card;
     await waitFor(() => events.filter((e) => e === 'card.created').length === 2);
 
     // Move "Two" before "One"
@@ -124,7 +154,13 @@ describe('kanban boards', () => {
     // Move "One" to another column, assign + label + due date
     await api(server, owner)
       .patch(`/api/board/cards/${c1.id}`)
-      .send({ columnId: doing.id, beforeId: null, assigneeId: member.id, labels: ['bug'], dueDate: new Date('2030-01-01').toISOString() })
+      .send({
+        columnId: doing.id,
+        beforeId: null,
+        assigneeId: member.id,
+        labels: ['bug'],
+        dueDate: new Date('2030-01-01').toISOString(),
+      })
       .expect(200);
     const after = (await api(server, member).get(`/api/documents/${board.id}/board`).expect(200)).body.board;
     expect(after.columns[0].cards.map((c: { title: string }) => c.title)).toEqual(['Two']);
@@ -138,11 +174,22 @@ describe('kanban boards', () => {
     const other = await createDoc(server, owner, ws.id, { title: 'Other', type: 'BOARD' });
     const otherCol = (await api(server, owner).get(`/api/documents/${other.id}/board`)).body.board.columns[0];
     await api(server, owner).patch(`/api/board/cards/${c1.id}`).send({ columnId: otherCol.id }).expect(404);
-    await api(server, owner).post(`/api/documents/${board.id}/board/cards`).send({ columnId: otherCol.id, title: 'x' }).expect(404);
+    await api(server, owner)
+      .post(`/api/documents/${board.id}/board/cards`)
+      .send({ columnId: otherCol.id, title: 'x' })
+      .expect(404);
 
     // Columns
-    const col = (await api(server, owner).post(`/api/documents/${board.id}/board/columns`).send({ title: 'Review' }).expect(201)).body.column;
-    await api(server, owner).patch(`/api/board/columns/${col.id}`).send({ title: 'QA', beforeId: todo.id }).expect(200);
+    const col = (
+      await api(server, owner)
+        .post(`/api/documents/${board.id}/board/columns`)
+        .send({ title: 'Review' })
+        .expect(201)
+    ).body.column;
+    await api(server, owner)
+      .patch(`/api/board/columns/${col.id}`)
+      .send({ title: 'QA', beforeId: todo.id })
+      .expect(200);
     const cols = (await api(server, owner).get(`/api/documents/${board.id}/board`)).body.board.columns;
     expect(cols[0].title).toBe('QA');
     await api(server, owner).delete(`/api/board/columns/${col.id}`).expect(204);
@@ -151,7 +198,10 @@ describe('kanban boards', () => {
 });
 
 describe('file uploads', () => {
-  const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da6364f8ffbf1e000502027fa1e2a1d50000000049454e44ae426082', 'hex');
+  const PNG = Buffer.from(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da6364f8ffbf1e000502027fa1e2a1d50000000049454e44ae426082',
+    'hex',
+  );
 
   it('accepts valid files, serves them with safe headers and enforces access', async () => {
     const { owner, member, ws } = await setup();
@@ -181,11 +231,17 @@ describe('file uploads', () => {
     const { owner, ws } = await setup();
     await api(server, owner)
       .post(`/api/workspaces/${ws.id}/files`)
-      .attach('file', Buffer.from('<svg onload="alert(1)"/>'), { filename: 'x.svg', contentType: 'image/svg+xml' })
+      .attach('file', Buffer.from('<svg onload="alert(1)"/>'), {
+        filename: 'x.svg',
+        contentType: 'image/svg+xml',
+      })
       .expect(415);
     await api(server, owner)
       .post(`/api/workspaces/${ws.id}/files`)
-      .attach('file', Buffer.from('MZ\x90\x00 definitely an exe'), { filename: 'cat.png', contentType: 'image/png' })
+      .attach('file', Buffer.from('MZ\x90\x00 definitely an exe'), {
+        filename: 'cat.png',
+        contentType: 'image/png',
+      })
       .expect(415);
     await api(server, owner)
       .post(`/api/workspaces/${ws.id}/files`)
@@ -203,8 +259,10 @@ describe('activity feed', () => {
     const { owner, member, ws } = await setup();
     await createDoc(server, owner, ws.id, { title: 'Hidden', visibility: 'PRIVATE' });
     await createDoc(server, owner, ws.id, { title: 'Visible' });
-    const ownerFeed = (await api(server, owner).get(`/api/workspaces/${ws.id}/activity`).expect(200)).body.items;
-    const memberFeed = (await api(server, member).get(`/api/workspaces/${ws.id}/activity`).expect(200)).body.items;
+    const ownerFeed = (await api(server, owner).get(`/api/workspaces/${ws.id}/activity`).expect(200)).body
+      .items;
+    const memberFeed = (await api(server, member).get(`/api/workspaces/${ws.id}/activity`).expect(200)).body
+      .items;
     const titles = (items: { data: { title?: string } }[]) => items.map((i) => i.data.title).filter(Boolean);
     expect(titles(ownerFeed)).toContain('Hidden');
     expect(titles(memberFeed)).not.toContain('Hidden');

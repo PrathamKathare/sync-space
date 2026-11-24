@@ -84,9 +84,12 @@ export async function clearOfflineCache(): Promise<void> {
   await Promise.all(
     dbs
       .filter((d) => d.name?.startsWith(IDB_PREFIX))
-      .map((d) => new Promise<void>((resolve) => {
-        const req = indexedDB.deleteDatabase(d.name!);
-        req.onsuccess = req.onerror = req.onblocked = () => resolve();
-      })),
+      .map(
+        (d) =>
+          new Promise<void>((resolve) => {
+            const req = indexedDB.deleteDatabase(d.name!);
+            req.onsuccess = req.onerror = req.onblocked = () => resolve();
+          }),
+      ),
   );
 }

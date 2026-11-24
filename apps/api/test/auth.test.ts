@@ -39,24 +39,41 @@ describe('registration & login', () => {
   });
 
   it('rejects duplicate emails and weak passwords', async () => {
-    await api(server).post('/api/auth/register').send({ name: 'A', email: 'a@example.com', password: 'password123' }).expect(201);
-    await api(server).post('/api/auth/register').send({ name: 'B', email: 'a@example.com', password: 'password123' }).expect(409);
-    const weak = await api(server).post('/api/auth/register').send({ name: 'C', email: 'c@example.com', password: 'short' }).expect(400);
+    await api(server)
+      .post('/api/auth/register')
+      .send({ name: 'A', email: 'a@example.com', password: 'password123' })
+      .expect(201);
+    await api(server)
+      .post('/api/auth/register')
+      .send({ name: 'B', email: 'a@example.com', password: 'password123' })
+      .expect(409);
+    const weak = await api(server)
+      .post('/api/auth/register')
+      .send({ name: 'C', email: 'c@example.com', password: 'short' })
+      .expect(400);
     expect(weak.body.error.code).toBe('BAD_REQUEST');
   });
 
   it('logs in with correct credentials only, without revealing which part was wrong', async () => {
     const u = await registerUser(server, 'Bob');
     await api(server).post('/api/auth/login').send({ email: u.email, password: 'password123' }).expect(200);
-    const bad = await api(server).post('/api/auth/login').send({ email: u.email, password: 'wrongpass1' }).expect(401);
-    const unknown = await api(server).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'wrongpass1' }).expect(401);
+    const bad = await api(server)
+      .post('/api/auth/login')
+      .send({ email: u.email, password: 'wrongpass1' })
+      .expect(401);
+    const unknown = await api(server)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: 'wrongpass1' })
+      .expect(401);
     expect(bad.body.error.message).toBe(unknown.body.error.message);
     const audits = await prisma.auditLog.count({ where: { action: 'auth.login_failed' } });
     expect(audits).toBe(2);
   });
 
   it('exposes rate-limit headers on auth endpoints', async () => {
-    const res = await api(server).post('/api/auth/login').send({ email: 'x@example.com', password: 'whatever1' });
+    const res = await api(server)
+      .post('/api/auth/login')
+      .send({ email: 'x@example.com', password: 'whatever1' });
     expect(res.headers['ratelimit-policy'] ?? res.headers['ratelimit']).toBeDefined();
   });
 });
@@ -95,14 +112,26 @@ describe('refresh token rotation', () => {
   it('rotates the refresh token and detects reuse (revoking the family)', async () => {
     const u = await registerUser(server, 'Fay');
     const first = refreshCookie(u.cookies);
-    const r1 = await api(server).post('/api/auth/refresh').set('cookie', first).set('x-syncspace-csrf', '1').expect(200);
+    const r1 = await api(server)
+      .post('/api/auth/refresh')
+      .set('cookie', first)
+      .set('x-syncspace-csrf', '1')
+      .expect(200);
     const second = refreshCookie(r1.headers['set-cookie']);
     expect(second).not.toBe(first);
     expect(r1.body.accessToken).toBeTypeOf('string');
 
     // The rotated token used again inside the grace window (parallel tabs) still works without a new cookie.
-    const grace = await api(server).post('/api/auth/refresh').set('cookie', first).set('x-syncspace-csrf', '1').expect(200);
-    expect(([] as string[]).concat(grace.headers['set-cookie'] ?? []).some((c) => c.startsWith('ss_rt=') && !c.startsWith('ss_rt=;'))).toBe(false);
+    const grace = await api(server)
+      .post('/api/auth/refresh')
+      .set('cookie', first)
+      .set('x-syncspace-csrf', '1')
+      .expect(200);
+    expect(
+      ([] as string[])
+        .concat(grace.headers['set-cookie'] ?? [])
+        .some((c) => c.startsWith('ss_rt=') && !c.startsWith('ss_rt=;')),
+    ).toBe(false);
 
     // Outside the grace window, reuse = theft: the whole family dies.
     await prisma.refreshToken.updateMany({
@@ -110,7 +139,11 @@ describe('refresh token rotation', () => {
       data: { revokedAt: new Date(Date.now() - 60_000) },
     });
     await api(server).post('/api/auth/refresh').set('cookie', first).set('x-syncspace-csrf', '1').expect(401);
-    await api(server).post('/api/auth/refresh').set('cookie', second).set('x-syncspace-csrf', '1').expect(401);
+    await api(server)
+      .post('/api/auth/refresh')
+      .set('cookie', second)
+      .set('x-syncspace-csrf', '1')
+      .expect(401);
     expect(await prisma.auditLog.count({ where: { action: 'auth.refresh_reuse_detected' } })).toBe(1);
   });
 
@@ -118,20 +151,33 @@ describe('refresh token rotation', () => {
     const u = await registerUser(server, 'Gus');
     const cookie = refreshCookie(u.cookies);
     await api(server).post('/api/auth/logout').set('cookie', cookie).set('x-syncspace-csrf', '1').expect(204);
-    await api(server).post('/api/auth/refresh').set('cookie', cookie).set('x-syncspace-csrf', '1').expect(401);
+    await api(server)
+      .post('/api/auth/refresh')
+      .set('cookie', cookie)
+      .set('x-syncspace-csrf', '1')
+      .expect(401);
   });
 
   it('lists and revokes sessions; password change signs out other sessions', async () => {
     const u = await registerUser(server, 'Hal');
     await sleep(5);
-    const login = await api(server).post('/api/auth/login').send({ email: u.email, password: 'password123' }).expect(200);
+    const login = await api(server)
+      .post('/api/auth/login')
+      .send({ email: u.email, password: 'password123' })
+      .expect(200);
     const second = { ...u, token: login.body.accessToken as string };
     const sessions = await api(server, u).get('/api/auth/sessions').expect(200);
     expect(sessions.body.sessions).toHaveLength(2);
     expect(sessions.body.sessions.filter((s: { current: boolean }) => s.current)).toHaveLength(1);
 
-    await api(server, second).post('/api/auth/change-password').send({ currentPassword: 'nope', newPassword: 'newpassword1' }).expect(400);
-    await api(server, second).post('/api/auth/change-password').send({ currentPassword: 'password123', newPassword: 'newpassword1' }).expect(204);
+    await api(server, second)
+      .post('/api/auth/change-password')
+      .send({ currentPassword: 'nope', newPassword: 'newpassword1' })
+      .expect(400);
+    await api(server, second)
+      .post('/api/auth/change-password')
+      .send({ currentPassword: 'password123', newPassword: 'newpassword1' })
+      .expect(204);
     const after = await api(server, second).get('/api/auth/sessions').expect(200);
     expect(after.body.sessions).toHaveLength(1);
     await api(server).post('/api/auth/login').send({ email: u.email, password: 'newpassword1' }).expect(200);

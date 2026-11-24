@@ -24,11 +24,19 @@ function emitToRoom(room: string, event: string, args: unknown[]): void {
   (io.to(room) as unknown as LooseEmitter).emit(event, ...args);
 }
 
-export function emitToUser<E extends keyof ServerToClientEvents>(userId: string, event: E, ...args: Args<E>): void {
+export function emitToUser<E extends keyof ServerToClientEvents>(
+  userId: string,
+  event: E,
+  ...args: Args<E>
+): void {
   emitToRoom(SOCKET_ROOMS.user(userId), event, args);
 }
 
-export function emitToDoc<E extends keyof ServerToClientEvents>(docId: string, event: E, ...args: Args<E>): void {
+export function emitToDoc<E extends keyof ServerToClientEvents>(
+  docId: string,
+  event: E,
+  ...args: Args<E>
+): void {
   emitToRoom(SOCKET_ROOMS.doc(docId), event, args);
 }
 

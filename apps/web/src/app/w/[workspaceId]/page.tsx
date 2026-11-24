@@ -33,7 +33,10 @@ export default function WorkspaceHome() {
 
   async function quick(type: DocumentType) {
     try {
-      const doc = await create.mutateAsync({ type, title: type === 'PAGE' ? 'Untitled' : `Untitled ${DOC_TYPE_LABEL[type].toLowerCase()}` });
+      const doc = await create.mutateAsync({
+        type,
+        title: type === 'PAGE' ? 'Untitled' : `Untitled ${DOC_TYPE_LABEL[type].toLowerCase()}`,
+      });
       router.push(`/w/${workspaceId}/d/${doc.id}`);
     } catch (err) {
       toast.error(errorMessage(err));
@@ -76,9 +79,17 @@ export default function WorkspaceHome() {
           <section>
             <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Recently updated</h2>
             {isLoading ? (
-              <div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-20" />
+                ))}
+              </div>
             ) : recent.length === 0 ? (
-              <EmptyState icon={<FileText />} title="Nothing here yet" description="Create a page, whiteboard or board to get started." />
+              <EmptyState
+                icon={<FileText />}
+                title="Nothing here yet"
+                description="Create a page, whiteboard or board to get started."
+              />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {recent.map((d) => (

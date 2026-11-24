@@ -30,7 +30,11 @@ const schema = z.object({
 
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   UPLOAD_DIR: z.string().default('./uploads'),
-  UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
+  UPLOAD_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(10 * 1024 * 1024),
   S3_BUCKET: optionalString,
   S3_REGION: z.string().default('auto'),
   S3_ENDPOINT: optionalString,
@@ -48,7 +52,11 @@ const schema = z.object({
   /** Persistence tuning (ms / counts). */
   YJS_FLUSH_INTERVAL_MS: z.coerce.number().int().positive().default(400),
   YJS_COMPACT_THRESHOLD: z.coerce.number().int().positive().default(100),
-  AUTO_VERSION_INTERVAL_MS: z.coerce.number().int().positive().default(10 * 60 * 1000),
+  AUTO_VERSION_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(10 * 60 * 1000),
   /** Disable rate limits (tests / load tests only). */
   RATE_LIMIT_DISABLED: bool.default(false),
   /** Login/register attempts per IP per 15 minutes. */
@@ -62,7 +70,6 @@ function load(): Env {
   const parsed = schema.safeParse(process.env);
   if (!parsed.success) {
     const msg = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
-    // eslint-disable-next-line no-console
     console.error(`Invalid environment configuration:\n${msg}`);
     process.exit(1);
   }
@@ -83,6 +90,8 @@ function load(): Env {
 
 export const env = load();
 export const allowedOrigins = env.WEB_ORIGIN.split(',').map((o) => o.trim().replace(/\/$/, ''));
-export const googleOAuthEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI);
+export const googleOAuthEnabled = Boolean(
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI,
+);
 export const isProd = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';

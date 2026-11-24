@@ -83,7 +83,10 @@ export async function login(input: LoginInput, req: Request): Promise<SessionTok
  */
 export async function refresh(raw: string | undefined, req: Request): Promise<SessionTokens> {
   if (!raw) throw unauthorized('No session');
-  const token = await prisma.refreshToken.findUnique({ where: { tokenHash: sha256(raw) }, include: { user: true } });
+  const token = await prisma.refreshToken.findUnique({
+    where: { tokenHash: sha256(raw) },
+    include: { user: true },
+  });
   if (!token) throw unauthorized('Invalid session');
 
   if (token.revokedAt) {
@@ -102,7 +105,11 @@ export async function refresh(raw: string | undefined, req: Request): Promise<Se
       where: { familyId: token.familyId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    await audit('auth.refresh_reuse_detected', { userId: token.userId, req, data: { familyId: token.familyId } });
+    await audit('auth.refresh_reuse_detected', {
+      userId: token.userId,
+      req,
+      data: { familyId: token.familyId },
+    });
     logger.warn({ userId: token.userId, familyId: token.familyId }, 'refresh token reuse detected');
     throw unauthorized('Session expired');
   }
@@ -111,27 +118,29 @@ export async function refresh(raw: string | undefined, req: Request): Promise<Se
   const nextRaw = randomToken();
   const meta = requestMeta(req);
   // Conditional update guarantees only one concurrent request wins the rotation.
-  const result = await prisma.$transaction(async (tx) => {
-    const next = await tx.refreshToken.create({
-      data: {
-        userId: token.userId,
-        tokenHash: sha256(nextRaw),
-        familyId: token.familyId,
-        expiresAt: token.expiresAt, // absolute session lifetime is not extended by rotation
-        userAgent: meta.userAgent ?? null,
-        ip: meta.ip ?? null,
-      },
+  const result = await prisma
+    .$transaction(async (tx) => {
+      const next = await tx.refreshToken.create({
+        data: {
+          userId: token.userId,
+          tokenHash: sha256(nextRaw),
+          familyId: token.familyId,
+          expiresAt: token.expiresAt, // absolute session lifetime is not extended by rotation
+          userAgent: meta.userAgent ?? null,
+          ip: meta.ip ?? null,
+        },
+      });
+      const revoked = await tx.refreshToken.updateMany({
+        where: { id: token.id, revokedAt: null },
+        data: { revokedAt: new Date(), replacedById: next.id, lastUsedAt: new Date() },
+      });
+      if (revoked.count === 0) throw new AppError(409, 'ROTATION_RACE', 'Concurrent refresh');
+      return next;
+    })
+    .catch(async (err: unknown) => {
+      if (err instanceof AppError && err.code === 'ROTATION_RACE') return null;
+      throw err;
     });
-    const revoked = await tx.refreshToken.updateMany({
-      where: { id: token.id, revokedAt: null },
-      data: { revokedAt: new Date(), replacedById: next.id, lastUsedAt: new Date() },
-    });
-    if (revoked.count === 0) throw new AppError(409, 'ROTATION_RACE', 'Concurrent refresh');
-    return next;
-  }).catch(async (err: unknown) => {
-    if (err instanceof AppError && err.code === 'ROTATION_RACE') return null;
-    throw err;
-  });
 
   if (!result) {
     // Lost the race to a parallel request: serve an access token for the family (grace path).
@@ -171,7 +180,10 @@ export async function listSessions(userId: string, currentFamilyId: string) {
 }
 
 export async function revokeSession(userId: string, familyId: string, req: Request): Promise<void> {
-  await prisma.refreshToken.updateMany({ where: { userId, familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+  await prisma.refreshToken.updateMany({
+    where: { userId, familyId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
   await audit('auth.session_revoked', { userId, req, data: { familyId } });
 }
 

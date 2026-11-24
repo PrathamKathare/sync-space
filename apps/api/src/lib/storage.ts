@@ -67,19 +67,29 @@ export const storage: StorageDriver = env.STORAGE_DRIVER === 's3' ? new S3Storag
 const SIGNATURES: Record<string, (b: Buffer) => boolean> = {
   'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
-  'image/gif': (b) => b.subarray(0, 6).toString('ascii') === 'GIF87a' || b.subarray(0, 6).toString('ascii') === 'GIF89a',
-  'image/webp': (b) => b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP',
+  'image/gif': (b) =>
+    b.subarray(0, 6).toString('ascii') === 'GIF87a' || b.subarray(0, 6).toString('ascii') === 'GIF89a',
+  'image/webp': (b) =>
+    b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP',
   'application/pdf': (b) => b.subarray(0, 5).toString('ascii') === '%PDF-',
   'application/zip': (b) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04,
   // Office Open XML files are zip containers.
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': (b) => b[0] === 0x50 && b[1] === 0x4b,
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': (b) =>
+    b[0] === 0x50 && b[1] === 0x4b,
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': (b) => b[0] === 0x50 && b[1] === 0x4b,
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': (b) => b[0] === 0x50 && b[1] === 0x4b,
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': (b) =>
+    b[0] === 0x50 && b[1] === 0x4b,
 };
 const TEXT_TYPES = new Set(['text/plain', 'text/csv', 'text/markdown', 'application/json']);
 
 export const ALLOWED_MIME_TYPES = [...Object.keys(SIGNATURES), ...TEXT_TYPES];
-export const INLINE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf']);
+export const INLINE_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+]);
 
 export function contentMatchesType(mime: string, data: Buffer): boolean {
   const check = SIGNATURES[mime];

@@ -40,7 +40,15 @@ function buildTree(docs: DocumentDTO[]): Node[] {
 
 type DropMode = 'before' | 'inside';
 
-export function DocTree({ workspaceId, docs, canCreateRoot }: { workspaceId: string; docs: DocumentDTO[]; canCreateRoot: boolean }) {
+export function DocTree({
+  workspaceId,
+  docs,
+  canCreateRoot,
+}: {
+  workspaceId: string;
+  docs: DocumentDTO[];
+  canCreateRoot: boolean;
+}) {
   const tree = useMemo(() => buildTree(docs), [docs]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [dragId, setDragId] = useState<string | null>(null);
@@ -54,7 +62,11 @@ export function DocTree({ workspaceId, docs, canCreateRoot }: { workspaceId: str
 
   async function createDoc(type: DocumentType, parentId: string | null) {
     try {
-      const doc = await create.mutateAsync({ type, parentId, title: type === 'PAGE' ? 'Untitled' : type === 'BOARD' ? 'Untitled board' : 'Untitled whiteboard' });
+      const doc = await create.mutateAsync({
+        type,
+        parentId,
+        title: type === 'PAGE' ? 'Untitled' : type === 'BOARD' ? 'Untitled board' : 'Untitled whiteboard',
+      });
       if (parentId) setExpanded((e) => ({ ...e, [parentId]: true }));
       router.push(`/w/${workspaceId}/d/${doc.id}`);
     } catch (err) {
@@ -123,22 +135,34 @@ export function DocTree({ workspaceId, docs, canCreateRoot }: { workspaceId: str
           )}
           style={{ paddingLeft: 4 + depth * 14 }}
         >
-          {drop?.id === doc.id && drop.mode === 'before' && <span className="absolute inset-x-1 -top-px h-0.5 rounded bg-primary" />}
+          {drop?.id === doc.id && drop.mode === 'before' && (
+            <span className="absolute inset-x-1 -top-px h-0.5 rounded bg-primary" />
+          )}
           <button
-            className={cn('flex size-5 items-center justify-center rounded hover:bg-background/70', node.children.length === 0 && 'invisible')}
+            className={cn(
+              'flex size-5 items-center justify-center rounded hover:bg-background/70',
+              node.children.length === 0 && 'invisible',
+            )}
             onClick={() => setExpanded((x) => ({ ...x, [doc.id]: !open }))}
             aria-label={open ? 'Collapse' : 'Expand'}
           >
             <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
           </button>
-          <Link href={`/w/${workspaceId}/d/${doc.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-1" data-testid="doc-link">
+          <Link
+            href={`/w/${workspaceId}/d/${doc.id}`}
+            className="flex min-w-0 flex-1 items-center gap-2 py-1"
+            data-testid="doc-link"
+          >
             <DocIcon type={doc.type} icon={doc.icon} />
             <span className="truncate">{doc.title || 'Untitled'}</span>
           </Link>
           {editable && (
             <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100">
               <DropdownMenu>
-                <DropdownMenuTrigger className="flex size-6 items-center justify-center rounded hover:bg-background/70" aria-label="Page actions">
+                <DropdownMenuTrigger
+                  className="flex size-6 items-center justify-center rounded hover:bg-background/70"
+                  aria-label="Page actions"
+                >
                   <MoreHorizontal className="size-3.5" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
@@ -189,7 +213,10 @@ export function DocTree({ workspaceId, docs, canCreateRoot }: { workspaceId: str
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Pages</span>
         {canCreateRoot && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="New">
+            <DropdownMenuTrigger
+              className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label="New"
+            >
               <Plus className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -217,7 +244,10 @@ export function DocTree({ workspaceId, docs, canCreateRoot }: { workspaceId: str
             const id = dragId;
             setDragId(null);
             setDrop(null);
-            if (id) await move.mutateAsync({ id, parentId: null, beforeId: null }).catch((err: unknown) => toast.error(errorMessage(err)));
+            if (id)
+              await move
+                .mutateAsync({ id, parentId: null, beforeId: null })
+                .catch((err: unknown) => toast.error(errorMessage(err)));
           }}
         >
           Drop here to move to top level

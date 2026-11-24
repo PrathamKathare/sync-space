@@ -10,7 +10,14 @@ import { api } from '@/lib/api';
 import { qk, useNotifications, useUnreadCount } from '@/lib/queries';
 import { cn, timeAgo } from '@/lib/utils';
 
-const ICONS = { INVITATION: UserPlus, COMMENT: MessageSquare, REPLY: MessageSquare, MENTION: AtSign, SHARE: Share2, ACTIVITY: Zap };
+const ICONS = {
+  INVITATION: UserPlus,
+  COMMENT: MessageSquare,
+  REPLY: MessageSquare,
+  MENTION: AtSign,
+  SHARE: Share2,
+  ACTIVITY: Zap,
+};
 
 export function NotificationsButton() {
   const { data: count = 0 } = useUnreadCount();
@@ -35,10 +42,16 @@ export function NotificationsButton() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button className="relative flex h-7 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground" data-testid="notifications-button">
+        <button
+          className="relative flex h-7 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+          data-testid="notifications-button"
+        >
           <Bell className="size-4" /> Notifications
           {count > 0 && (
-            <span className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground" data-testid="unread-count">
+            <span
+              className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground"
+              data-testid="unread-count"
+            >
               {count > 99 ? '99+' : count}
             </span>
           )}
@@ -60,13 +73,26 @@ export function NotificationsButton() {
           </Button>
         </div>
         <div className="max-h-[60vh] overflow-y-auto">
-          {items.length === 0 && <p className="px-4 py-10 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>}
+          {items.length === 0 && (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+          )}
           {items.map((n) => {
             const Icon = ICONS[n.type];
             return (
-              <button key={n.id} onClick={() => void open(n)} className={cn('flex w-full gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-accent/60', !n.readAt && 'bg-primary/5')}>
+              <button
+                key={n.id}
+                onClick={() => void open(n)}
+                className={cn(
+                  'flex w-full gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-accent/60',
+                  !n.readAt && 'bg-primary/5',
+                )}
+              >
                 <div className="relative">
-                  {n.actor ? <Avatar name={n.actor.name} color={n.actor.color} src={n.actor.avatarUrl} size={30} /> : <Icon className="size-5 text-muted-foreground" />}
+                  {n.actor ? (
+                    <Avatar name={n.actor.name} color={n.actor.color} src={n.actor.avatarUrl} size={30} />
+                  ) : (
+                    <Icon className="size-5 text-muted-foreground" />
+                  )}
                   {n.actor && (
                     <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-background">
                       <Icon className="size-3 text-primary" />
@@ -78,12 +104,18 @@ export function NotificationsButton() {
                   {n.body && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>}
                   <p className="mt-1 text-[11px] text-muted-foreground">{timeAgo(n.createdAt)}</p>
                 </div>
-                {!n.readAt && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+                {!n.readAt && (
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />
+                )}
               </button>
             );
           })}
           {hasNextPage && (
-            <button className="w-full py-2 text-center text-xs text-muted-foreground hover:text-foreground" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+            <button
+              className="w-full py-2 text-center text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => void fetchNextPage()}
+              disabled={isFetchingNextPage}
+            >
               {isFetchingNextPage ? 'Loading…' : 'Load more'}
             </button>
           )}

@@ -95,7 +95,10 @@ describe('collaborative editing', () => {
   it('rejects writes from viewers but still syncs to them', async () => {
     const { owner, ws, doc } = await setup();
     const viewer = await registerUser(server, 'Viewer');
-    await api(server, owner).post(`/api/documents/${doc.id}/permissions`).send({ email: viewer.email, role: 'VIEWER' }).expect(201);
+    await api(server, owner)
+      .post(`/api/documents/${doc.id}/permissions`)
+      .send({ email: viewer.email, role: 'VIEWER' })
+      .expect(201);
     const a = await client(owner, doc.id);
     const v = await client(viewer, doc.id);
     expect(v.provider.role).toBe('VIEWER');
@@ -132,7 +135,9 @@ describe('collaborative editing', () => {
 
     a.socket.connect();
     await waitFor(() => a.provider.synced);
-    await waitFor(() => a.text() === b.text() && a.text().includes('offline-A') && a.text().includes('online-B'));
+    await waitFor(
+      () => a.text() === b.text() && a.text().includes('offline-A') && a.text().includes('online-B'),
+    );
   });
 
   it('persists to PostgreSQL and survives a server restart', async () => {
@@ -182,7 +187,9 @@ describe('collaborative editing', () => {
     await client(member, doc.id);
     await waitFor(() => {
       const last = latest[latest.length - 1];
-      return Boolean(last && last.length === 2 && last.find((u) => u.userId === member.id)?.connections === 2);
+      return Boolean(
+        last && last.length === 2 && last.find((u) => u.userId === member.id)?.connections === 2,
+      );
     });
     b1.socket.disconnect();
     await waitFor(() => latest[latest.length - 1]?.find((u) => u.userId === member.id)?.connections === 1);
@@ -194,7 +201,10 @@ describe('collaborative editing', () => {
     const b = await client(member, doc.id);
     a.doc.getText('t').insert(0, 'version one');
     await waitFor(() => b.text() === 'version one');
-    const v1 = await api(server, owner).post(`/api/documents/${doc.id}/versions`).send({ label: 'v1' }).expect(201);
+    const v1 = await api(server, owner)
+      .post(`/api/documents/${doc.id}/versions`)
+      .send({ label: 'v1' })
+      .expect(201);
     expect(v1.body.version).toMatchObject({ number: 1, reason: 'MANUAL', label: 'v1' });
 
     // replaceContent restores XmlFragment/Map content; exercise it with a page-shaped doc too.
@@ -202,25 +212,38 @@ describe('collaborative editing', () => {
     a.doc.getText('t').insert(0, 'CHANGED ');
     await waitFor(() => b.text().startsWith('CHANGED'));
 
-    await api(server, owner).post(`/api/documents/${doc.id}/versions/${v1.body.version.id}/restore`).expect(200);
+    await api(server, owner)
+      .post(`/api/documents/${doc.id}/versions/${v1.body.version.id}/restore`)
+      .expect(200);
     await waitFor(() => b.doc.getXmlFragment('default').length === 0);
     const versions = await api(server, owner).get(`/api/documents/${doc.id}/versions`).expect(200);
-    expect(versions.body.versions.map((v: { reason: string }) => v.reason)).toEqual(['RESTORE', 'PRE_RESTORE', 'MANUAL']);
+    expect(versions.body.versions.map((v: { reason: string }) => v.reason)).toEqual([
+      'RESTORE',
+      'PRE_RESTORE',
+      'MANUAL',
+    ]);
     expect(versions.body.versions[0].restoredFromNumber).toBe(1);
     // Old version still retrievable and unchanged.
-    const old = await api(server, member).get(`/api/documents/${doc.id}/versions/${v1.body.version.id}`).expect(200);
+    const old = await api(server, member)
+      .get(`/api/documents/${doc.id}/versions/${v1.body.version.id}`)
+      .expect(200);
     const oldDoc = new Y.Doc();
     Y.applyUpdate(oldDoc, Buffer.from(old.body.version.state, 'base64'));
     expect(oldDoc.getText('t').toString()).toBe('version one');
     // Viewers/members without edit rights cannot restore: member is editor here, so check outsider.
     const outsider = await registerUser(server, 'Nope');
-    await api(server, outsider).post(`/api/documents/${doc.id}/versions/${v1.body.version.id}/restore`).expect(404);
+    await api(server, outsider)
+      .post(`/api/documents/${doc.id}/versions/${v1.body.version.id}/restore`)
+      .expect(404);
   });
 
   it('revokes live write access when a share is removed', async () => {
     const { owner, doc } = await setup();
     const guest = await registerUser(server, 'Guest');
-    await api(server, owner).post(`/api/documents/${doc.id}/permissions`).send({ email: guest.email, role: 'EDITOR' }).expect(201);
+    await api(server, owner)
+      .post(`/api/documents/${doc.id}/permissions`)
+      .send({ email: guest.email, role: 'EDITOR' })
+      .expect(201);
     const a = await client(owner, doc.id);
     const g = await client(guest, doc.id);
     g.doc.getText('t').insert(0, 'ok ');

@@ -3,7 +3,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input, Label } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/misc';
 import { errorMessage } from '@/lib/api';
@@ -30,7 +37,14 @@ export function CreateWorkspaceForm({ onCreated }: { onCreated?: () => void }) {
     >
       <div className="space-y-1.5">
         <Label htmlFor="ws-name">Workspace name</Label>
-        <Input id="ws-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Inc." maxLength={80} />
+        <Input
+          id="ws-name"
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Acme Inc."
+          maxLength={80}
+        />
       </div>
       <Button type="submit" className="w-full" disabled={!name.trim() || create.isPending}>
         {create.isPending && <Spinner />} Create workspace
@@ -39,13 +53,21 @@ export function CreateWorkspaceForm({ onCreated }: { onCreated?: () => void }) {
   );
 }
 
-export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function CreateWorkspaceDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create a workspace</DialogTitle>
-          <DialogDescription>Workspaces keep a team&apos;s pages, boards and members separate.</DialogDescription>
+          <DialogDescription>
+            Workspaces keep a team&apos;s pages, boards and members separate.
+          </DialogDescription>
         </DialogHeader>
         <CreateWorkspaceForm onCreated={() => onOpenChange(false)} />
         <DialogFooter />

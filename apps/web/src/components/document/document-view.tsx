@@ -23,7 +23,24 @@ import { useUpdateDocument, useWorkspace } from '@/lib/queries';
 import { useDocRoom, useDocumentRealtime } from '@/lib/realtime';
 import { cn } from '@/lib/utils';
 
-const EMOJIS = ['📄', '📝', '📌', '🚀', '💡', '✅', '📊', '🎯', '🧭', '📚', '🛠️', '🎨', '🗂️', '🔥', '⭐', '👋'];
+const EMOJIS = [
+  '📄',
+  '📝',
+  '📌',
+  '🚀',
+  '💡',
+  '✅',
+  '📊',
+  '🎯',
+  '🧭',
+  '📚',
+  '🛠️',
+  '🎨',
+  '🗂️',
+  '🔥',
+  '⭐',
+  '👋',
+];
 
 function TitleInput({ doc, editable }: { doc: DocumentDTO; editable: boolean }) {
   const update = useUpdateDocument(doc.id, doc.workspaceId);
@@ -74,11 +91,18 @@ function IconPicker({ doc, editable }: { doc: DocumentDTO; editable: boolean }) 
       </PopoverTrigger>
       <PopoverContent className="grid w-64 grid-cols-8 gap-1 p-2" align="start">
         {EMOJIS.map((e) => (
-          <button key={e} className="rounded p-1 text-lg hover:bg-accent" onClick={() => update.mutate({ icon: e })}>
+          <button
+            key={e}
+            className="rounded p-1 text-lg hover:bg-accent"
+            onClick={() => update.mutate({ icon: e })}
+          >
             {e}
           </button>
         ))}
-        <button className="col-span-8 mt-1 rounded py-1 text-xs text-muted-foreground hover:bg-accent" onClick={() => update.mutate({ icon: null })}>
+        <button
+          className="col-span-8 mt-1 rounded py-1 text-xs text-muted-foreground hover:bg-accent"
+          onClick={() => update.mutate({ icon: null })}
+        >
           Remove icon
         </button>
       </PopoverContent>
@@ -89,18 +113,63 @@ function IconPicker({ doc, editable }: { doc: DocumentDTO; editable: boolean }) 
 function ConnectionBadge({ collab }: { collab: CollabState | null }) {
   if (!collab) return null;
   const { status, synced } = collab;
-  const label = status === 'connected' ? (synced ? 'Saved & synced' : 'Syncing…') : status === 'disconnected' ? 'Offline — edits are kept locally' : status === 'denied' ? 'No access' : 'Connecting…';
+  const label =
+    status === 'connected'
+      ? synced
+        ? 'Saved & synced'
+        : 'Syncing…'
+      : status === 'disconnected'
+        ? 'Offline — edits are kept locally'
+        : status === 'denied'
+          ? 'No access'
+          : 'Connecting…';
   return (
     <Tooltip content={label} side="bottom">
-      <span className={cn('flex items-center gap-1 text-xs', status === 'connected' && synced ? 'text-muted-foreground' : 'text-amber-600')} data-testid="sync-status" data-status={status} data-synced={synced}>
-        {status === 'connected' ? synced ? <Cloud className="size-4" /> : <Spinner className="size-3" /> : <CloudOff className="size-4" />}
-        <span className="hidden md:inline">{status === 'connected' ? (synced ? 'Synced' : 'Syncing') : status === 'disconnected' ? 'Offline' : status === 'denied' ? 'No access' : 'Connecting'}</span>
+      <span
+        className={cn(
+          'flex items-center gap-1 text-xs',
+          status === 'connected' && synced ? 'text-muted-foreground' : 'text-amber-600',
+        )}
+        data-testid="sync-status"
+        data-status={status}
+        data-synced={synced}
+      >
+        {status === 'connected' ? (
+          synced ? (
+            <Cloud className="size-4" />
+          ) : (
+            <Spinner className="size-3" />
+          )
+        ) : (
+          <CloudOff className="size-4" />
+        )}
+        <span className="hidden md:inline">
+          {status === 'connected'
+            ? synced
+              ? 'Synced'
+              : 'Syncing'
+            : status === 'disconnected'
+              ? 'Offline'
+              : status === 'denied'
+                ? 'No access'
+                : 'Connecting'}
+        </span>
       </span>
     </Tooltip>
   );
 }
 
-function CollabBody({ doc, collab, onComment, editorRef }: { doc: DocumentDTO; collab: CollabState; onComment: (t: string) => void; editorRef: React.Ref<PageEditorHandle> }) {
+function CollabBody({
+  doc,
+  collab,
+  onComment,
+  editorRef,
+}: {
+  doc: DocumentDTO;
+  collab: CollabState;
+  onComment: (t: string) => void;
+  editorRef: React.Ref<PageEditorHandle>;
+}) {
   const user = useAuth((s) => s.user)!;
   const caretUser = useMemo(() => ({ name: user.name, color: user.color }), [user.name, user.color]);
   const editable = collab.role === 'EDITOR';
@@ -119,7 +188,8 @@ function CollabBody({ doc, collab, onComment, editorRef }: { doc: DocumentDTO; c
       </div>
     );
   }
-  if (doc.type === 'WHITEBOARD') return <WhiteboardView doc={collab.doc} provider={collab.provider} readOnly={!editable} />;
+  if (doc.type === 'WHITEBOARD')
+    return <WhiteboardView doc={collab.doc} provider={collab.provider} readOnly={!editable} />;
   return (
     <PageEditor
       ref={editorRef}
@@ -202,11 +272,23 @@ export function DocumentView({ doc }: { doc: DocumentDTO }) {
         {!canEdit && <Badge variant="secondary">{role === 'COMMENTER' ? 'Can comment' : 'View only'}</Badge>}
         {isCollab && <ConnectionBadge collab={collab} />}
         {present.length > 0 && <PresenceAvatars users={present} selfId={user?.id} />}
-        <Button variant="ghost" size="sm" onClick={() => setPanel(panel === 'comments' ? null : 'comments')} aria-pressed={panel === 'comments'} data-testid="toggle-comments">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setPanel(panel === 'comments' ? null : 'comments')}
+          aria-pressed={panel === 'comments'}
+          data-testid="toggle-comments"
+        >
           <MessageSquare /> <span className="hidden lg:inline">Comments</span>
         </Button>
         {doc.type !== 'BOARD' && (
-          <Button variant="ghost" size="sm" onClick={() => setPanel(panel === 'history' ? null : 'history')} aria-pressed={panel === 'history'} data-testid="toggle-history">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPanel(panel === 'history' ? null : 'history')}
+            aria-pressed={panel === 'history'}
+            data-testid="toggle-history"
+          >
             <History /> <span className="hidden lg:inline">History</span>
           </Button>
         )}
@@ -247,7 +329,9 @@ export function DocumentView({ doc }: { doc: DocumentDTO }) {
             onClose={() => setPanel(null)}
           />
         )}
-        {panel === 'history' && <HistoryPanel docId={doc.id} type={doc.type} canEdit={canEdit} onClose={() => setPanel(null)} />}
+        {panel === 'history' && (
+          <HistoryPanel docId={doc.id} type={doc.type} canEdit={canEdit} onClose={() => setPanel(null)} />
+        )}
       </div>
       <ShareDialog doc={doc} open={shareOpen} onOpenChange={setShareOpen} canManage={canManage} />
     </div>

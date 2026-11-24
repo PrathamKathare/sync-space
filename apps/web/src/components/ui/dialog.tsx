@@ -26,7 +26,10 @@ export function DialogContent({
       >
         {children}
         {!hideClose && (
-          <D.Close className="absolute right-4 top-4 rounded-sm opacity-60 transition-opacity hover:opacity-100" aria-label="Close">
+          <D.Close
+            className="absolute right-4 top-4 rounded-sm opacity-60 transition-opacity hover:opacity-100"
+            aria-label="Close"
+          >
             <X className="size-4" />
           </D.Close>
         )}

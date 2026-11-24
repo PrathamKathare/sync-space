@@ -35,7 +35,9 @@ export function buildExtensions(opts: {
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: true } }),
     Image.configure({ allowBase64: false, inline: false }),
-    Placeholder.configure({ placeholder: opts.placeholder ?? 'Start writing… Use the toolbar or Markdown shortcuts like # or -' }),
+    Placeholder.configure({
+      placeholder: opts.placeholder ?? 'Start writing… Use the toolbar or Markdown shortcuts like # or -',
+    }),
     Collaboration.configure({ document: opts.doc, field: PAGE_FIELD }),
   ];
   if (opts.provider && opts.user) {

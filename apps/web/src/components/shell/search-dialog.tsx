@@ -36,7 +36,15 @@ function Snippet({ text }: { text: string }) {
   );
 }
 
-export function SearchDialog({ workspaceId, open, onOpenChange }: { workspaceId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function SearchDialog({
+  workspaceId,
+  open,
+  onOpenChange,
+}: {
+  workspaceId: string;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const [q, setQ] = useState('');
   const debounced = useDebounced(q, 200);
   const { data, isFetching } = useSearch(workspaceId, debounced);
@@ -50,7 +58,14 @@ export function SearchDialog({ workspaceId, open, onOpenChange }: { workspaceId:
     return [...(docs ?? [])]
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, 8)
-      .map((d) => ({ id: d.id, title: d.title, type: d.type, icon: d.icon, snippet: null, updatedAt: d.updatedAt }));
+      .map((d) => ({
+        id: d.id,
+        title: d.title,
+        type: d.type,
+        icon: d.icon,
+        snippet: null,
+        updatedAt: d.updatedAt,
+      }));
   }, [debounced, data, docs]);
 
   useEffect(() => setActive(0), [debounced]);
@@ -89,16 +104,23 @@ export function SearchDialog({ workspaceId, open, onOpenChange }: { workspaceId:
           {isFetching && <Spinner className="text-muted-foreground" />}
         </div>
         <div className="max-h-[50vh] overflow-y-auto p-2">
-          {!debounced.trim() && <p className="px-2 pb-1 pt-1 text-xs font-medium text-muted-foreground">Recent</p>}
+          {!debounced.trim() && (
+            <p className="px-2 pb-1 pt-1 text-xs font-medium text-muted-foreground">Recent</p>
+          )}
           {results.length === 0 && debounced.trim() && !isFetching && (
-            <p className="px-3 py-8 text-center text-sm text-muted-foreground">No results for “{debounced}”</p>
+            <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+              No results for “{debounced}”
+            </p>
           )}
           {results.map((r, i) => (
             <button
               key={r.id}
               onMouseEnter={() => setActive(i)}
               onClick={() => go(r.id)}
-              className={cn('flex w-full items-start gap-3 rounded-md px-3 py-2 text-left', i === active && 'bg-accent')}
+              className={cn(
+                'flex w-full items-start gap-3 rounded-md px-3 py-2 text-left',
+                i === active && 'bg-accent',
+              )}
             >
               <DocIcon type={r.type} icon={r.icon} className="mt-0.5" />
               <div className="min-w-0 flex-1">

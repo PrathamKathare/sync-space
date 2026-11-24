@@ -54,7 +54,17 @@ workspacesRouter.post('/', async (req, res) => {
     });
     await tx.workspaceMember.create({ data: { workspaceId: w.id, userId: uid, role: 'OWNER' } });
     await seedWorkspaceContent(tx, w.id, uid);
-    await recordActivity({ workspaceId: w.id, actorId: uid, type: 'workspace.created', entityType: 'workspace', entityId: w.id, data: { name: w.name } }, tx);
+    await recordActivity(
+      {
+        workspaceId: w.id,
+        actorId: uid,
+        type: 'workspace.created',
+        entityType: 'workspace',
+        entityId: w.id,
+        data: { name: w.name },
+      },
+      tx,
+    );
     return w;
   });
   res.status(201).json({ workspace: toDTO(ws, 'OWNER', 1) });
@@ -75,7 +85,14 @@ workspacesRouter.patch('/:wid', async (req, res) => {
   const role = await requireMember(wid, userId(req), 'ADMIN');
   const input = body(req, updateWorkspaceSchema);
   const ws = await prisma.workspace.update({ where: { id: wid }, data: input });
-  await recordActivity({ workspaceId: wid, actorId: userId(req), type: 'workspace.updated', entityType: 'workspace', entityId: wid, data: input });
+  await recordActivity({
+    workspaceId: wid,
+    actorId: userId(req),
+    type: 'workspace.updated',
+    entityType: 'workspace',
+    entityId: wid,
+    data: input,
+  });
   emitToWorkspace(wid, 'workspace:changed', { workspaceId: wid, action: 'updated' });
   res.json({ workspace: toDTO(ws, role) });
 });
@@ -83,7 +100,10 @@ workspacesRouter.patch('/:wid', async (req, res) => {
 workspacesRouter.delete('/:wid', async (req, res) => {
   const wid = param(req, 'wid');
   await requireMember(wid, userId(req), 'OWNER');
-  const members = await prisma.workspaceMember.findMany({ where: { workspaceId: wid }, select: { userId: true } });
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId: wid },
+    select: { userId: true },
+  });
   await prisma.workspace.delete({ where: { id: wid } });
   await audit('workspace.deleted', { userId: userId(req), req, data: { workspaceId: wid } });
   for (const m of members) emitToUser(m.userId, 'workspace:changed', { workspaceId: wid, action: 'deleted' });
@@ -114,13 +134,19 @@ workspacesRouter.patch('/:wid/members/:uid', async (req, res) => {
   const actor = userId(req);
   const actorRole = await requireMember(wid, actor, 'ADMIN');
   const { role } = body(req, updateMemberSchema);
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: wid, userId: target } } });
+  const member = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId: wid, userId: target } },
+  });
   if (!member) throw notFound('Member');
   if (member.role === 'OWNER') throw forbidden('The owner role can only change by transferring ownership');
   // Admins cannot promote to admin or demote other admins; only the owner can.
   if (actorRole !== 'OWNER' && (member.role === 'ADMIN' || role === 'ADMIN')) throw forbidden();
   await prisma.workspaceMember.update({ where: { id: member.id }, data: { role } });
-  await audit('workspace.member_role_changed', { userId: actor, req, data: { workspaceId: wid, target, from: member.role, to: role } });
+  await audit('workspace.member_role_changed', {
+    userId: actor,
+    req,
+    data: { workspaceId: wid, target, from: member.role, to: role },
+  });
   emitToWorkspace(wid, 'workspace:changed', { workspaceId: wid, action: 'members' });
   emitToUser(target, 'workspace:changed', { workspaceId: wid, action: 'role' });
   res.json({ ok: true });
@@ -144,13 +170,21 @@ workspacesRouter.delete('/:wid/members/:uid', async (req, res) => {
   const target = param(req, 'uid');
   const actor = userId(req);
   const actorRole = await requireMember(wid, actor, 'ADMIN');
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: wid, userId: target } } });
+  const member = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId: wid, userId: target } },
+  });
   if (!member) throw notFound('Member');
   if (member.role === 'OWNER') throw forbidden('The owner cannot be removed');
   if (member.role === 'ADMIN' && actorRole !== 'OWNER') throw forbidden();
   await removeMember(wid, target);
   await audit('workspace.member_removed', { userId: actor, req, data: { workspaceId: wid, target } });
-  await recordActivity({ workspaceId: wid, actorId: actor, type: 'member.removed', entityType: 'user', entityId: target });
+  await recordActivity({
+    workspaceId: wid,
+    actorId: actor,
+    type: 'member.removed',
+    entityType: 'user',
+    entityId: target,
+  });
   res.status(204).end();
 });
 
@@ -160,7 +194,13 @@ workspacesRouter.post('/:wid/leave', async (req, res) => {
   const role = await requireMember(wid, uid);
   if (role === 'OWNER') throw badRequest('Transfer ownership before leaving the workspace');
   await removeMember(wid, uid);
-  await recordActivity({ workspaceId: wid, actorId: uid, type: 'member.left', entityType: 'user', entityId: uid });
+  await recordActivity({
+    workspaceId: wid,
+    actorId: uid,
+    type: 'member.left',
+    entityType: 'user',
+    entityId: uid,
+  });
   res.status(204).end();
 });
 
@@ -170,13 +210,23 @@ workspacesRouter.post('/:wid/transfer-ownership', async (req, res) => {
   await requireMember(wid, uid, 'OWNER');
   const { userId: target } = body(req, transferOwnershipSchema);
   if (target === uid) throw badRequest('You already own this workspace');
-  const member = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: wid, userId: target } } });
-  if (!member || !hasWorkspaceRole(member.role, 'MEMBER')) throw badRequest('New owner must be a member of the workspace');
+  const member = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId: wid, userId: target } },
+  });
+  if (!member || !hasWorkspaceRole(member.role, 'MEMBER'))
+    throw badRequest('New owner must be a member of the workspace');
   await prisma.$transaction([
     prisma.workspaceMember.update({ where: { id: member.id }, data: { role: 'OWNER' } }),
-    prisma.workspaceMember.update({ where: { workspaceId_userId: { workspaceId: wid, userId: uid } }, data: { role: 'ADMIN' } }),
+    prisma.workspaceMember.update({
+      where: { workspaceId_userId: { workspaceId: wid, userId: uid } },
+      data: { role: 'ADMIN' },
+    }),
   ]);
-  await audit('workspace.ownership_transferred', { userId: uid, req, data: { workspaceId: wid, to: target } });
+  await audit('workspace.ownership_transferred', {
+    userId: uid,
+    req,
+    data: { workspaceId: wid, to: target },
+  });
   emitToWorkspace(wid, 'workspace:changed', { workspaceId: wid, action: 'members' });
   res.json({ ok: true });
 });

@@ -22,10 +22,15 @@ notificationsRouter.get('/', async (req, res) => {
   const page = rows.slice(0, limit);
   const actorIds = [...new Set(page.map((n) => n.actorId).filter((x): x is string => Boolean(x)))];
   const actors = new Map(
-    (await prisma.user.findMany({ where: { id: { in: actorIds } }, select: publicUserSelect })).map((u) => [u.id, u]),
+    (await prisma.user.findMany({ where: { id: { in: actorIds } }, select: publicUserSelect })).map((u) => [
+      u.id,
+      u,
+    ]),
   );
   res.json({
-    items: page.map((n) => toNotificationDTO({ ...n, actor: n.actorId ? (actors.get(n.actorId) ?? null) : null })),
+    items: page.map((n) =>
+      toNotificationDTO({ ...n, actor: n.actorId ? (actors.get(n.actorId) ?? null) : null }),
+    ),
     nextCursor: rows.length > limit ? page[page.length - 1]!.id : null,
   });
 });
@@ -35,7 +40,10 @@ notificationsRouter.get('/unread-count', async (req, res) => {
 });
 
 notificationsRouter.post('/read-all', async (req, res) => {
-  await prisma.notification.updateMany({ where: { userId: userId(req), readAt: null }, data: { readAt: new Date() } });
+  await prisma.notification.updateMany({
+    where: { userId: userId(req), readAt: null },
+    data: { readAt: new Date() },
+  });
   res.json({ ok: true });
 });
 

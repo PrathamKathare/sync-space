@@ -60,7 +60,9 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
       <div>
         <h1 className="text-xl font-semibold">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {mode === 'login' ? 'Sign in to continue to your workspaces.' : 'Start collaborating in under a minute.'}
+          {mode === 'login'
+            ? 'Sign in to continue to your workspaces.'
+            : 'Start collaborating in under a minute.'}
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -72,7 +74,14 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
         )}
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@company.com" />
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="you@company.com"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">Password</Label>
@@ -109,14 +118,20 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
         {mode === 'login' ? (
           <>
             New here?{' '}
-            <Link className="font-medium text-primary hover:underline" href={`/register?next=${encodeURIComponent(next)}`}>
+            <Link
+              className="font-medium text-primary hover:underline"
+              href={`/register?next=${encodeURIComponent(next)}`}
+            >
               Create an account
             </Link>
           </>
         ) : (
           <>
             Already have an account?{' '}
-            <Link className="font-medium text-primary hover:underline" href={`/login?next=${encodeURIComponent(next)}`}>
+            <Link
+              className="font-medium text-primary hover:underline"
+              href={`/login?next=${encodeURIComponent(next)}`}
+            >
               Sign in
             </Link>
           </>

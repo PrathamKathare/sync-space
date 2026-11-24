@@ -12,11 +12,7 @@ export const passwordSchema = z
   .regex(/[a-zA-Z]/, 'Password must contain a letter')
   .regex(/[0-9]/, 'Password must contain a number');
 
-export const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .pipe(z.email('Enter a valid email').max(254));
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email').max(254));
 
 export const registerSchema = z.object({
   name: trimmed(1, 80),

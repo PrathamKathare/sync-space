@@ -56,7 +56,12 @@ documentBoardRouter.get('/', async (req, res) => {
   });
   const board: BoardDTO = {
     documentId: access.doc.id,
-    columns: columns.map((c) => ({ id: c.id, title: c.title, position: c.position, cards: c.cards.map(cardDTO) })),
+    columns: columns.map((c) => ({
+      id: c.id,
+      title: c.title,
+      position: c.position,
+      cards: c.cards.map(cardDTO),
+    })),
   };
   res.json({ board, role: access.role });
 });
@@ -64,21 +69,31 @@ documentBoardRouter.get('/', async (req, res) => {
 documentBoardRouter.post('/columns', async (req, res) => {
   const access = await boardAccess(req, param(req, 'id'), 'EDITOR');
   const { title } = body(req, createColumnSchema);
-  const last = await prisma.boardColumn.findFirst({ where: { documentId: access.doc.id }, orderBy: { position: 'desc' } });
+  const last = await prisma.boardColumn.findFirst({
+    where: { documentId: access.doc.id },
+    orderBy: { position: 'desc' },
+  });
   const column = await prisma.boardColumn.create({
     data: { documentId: access.doc.id, title, position: (last?.position ?? 0) + POSITION_STEP },
   });
   changed(access.doc.id, 'column.created', userId(req), column.id);
-  res.status(201).json({ column: { id: column.id, title: column.title, position: column.position, cards: [] } });
+  res
+    .status(201)
+    .json({ column: { id: column.id, title: column.title, position: column.position, cards: [] } });
 });
 
 documentBoardRouter.post('/cards', async (req, res) => {
   const uid = userId(req);
   const access = await boardAccess(req, param(req, 'id'), 'EDITOR');
   const input = body(req, createCardSchema);
-  const column = await prisma.boardColumn.findFirst({ where: { id: input.columnId, documentId: access.doc.id } });
+  const column = await prisma.boardColumn.findFirst({
+    where: { id: input.columnId, documentId: access.doc.id },
+  });
   if (!column) throw notFound('Column');
-  const last = await prisma.boardCard.findFirst({ where: { columnId: column.id }, orderBy: { position: 'desc' } });
+  const last = await prisma.boardCard.findFirst({
+    where: { columnId: column.id },
+    orderBy: { position: 'desc' },
+  });
   const card = await prisma.boardCard.create({
     data: {
       documentId: access.doc.id,
@@ -90,7 +105,14 @@ documentBoardRouter.post('/cards', async (req, res) => {
       labels: [],
     },
   });
-  await recordActivity({ workspaceId: access.doc.workspaceId, actorId: uid, type: 'card.created', entityType: 'document', entityId: access.doc.id, data: { title: card.title, board: access.doc.title } });
+  await recordActivity({
+    workspaceId: access.doc.workspaceId,
+    actorId: uid,
+    type: 'card.created',
+    entityType: 'document',
+    entityId: access.doc.id,
+    data: { title: card.title, board: access.doc.title },
+  });
   changed(access.doc.id, 'card.created', uid, card.id);
   res.status(201).json({ card: cardDTO(card) });
 });
@@ -141,8 +163,16 @@ boardRouter.delete('/columns/:colId', async (req, res) => {
 });
 
 async function renormalise(tx: Tx, columnId: string): Promise<void> {
-  const cards = await tx.boardCard.findMany({ where: { columnId }, orderBy: { position: 'asc' }, select: { id: true } });
-  await Promise.all(cards.map((c, i) => tx.boardCard.update({ where: { id: c.id }, data: { position: (i + 1) * POSITION_STEP } })));
+  const cards = await tx.boardCard.findMany({
+    where: { columnId },
+    orderBy: { position: 'asc' },
+    select: { id: true },
+  });
+  await Promise.all(
+    cards.map((c, i) =>
+      tx.boardCard.update({ where: { id: c.id }, data: { position: (i + 1) * POSITION_STEP } }),
+    ),
+  );
 }
 
 boardRouter.patch('/cards/:cardId', async (req, res) => {
@@ -202,7 +232,14 @@ boardRouter.patch('/cards/:cardId', async (req, res) => {
     });
   }
   if (input.columnId && input.columnId !== card.columnId) {
-    await recordActivity({ workspaceId: access.doc.workspaceId, actorId: uid, type: 'card.moved', entityType: 'document', entityId: access.doc.id, data: { title: updated.title, board: access.doc.title } });
+    await recordActivity({
+      workspaceId: access.doc.workspaceId,
+      actorId: uid,
+      type: 'card.moved',
+      entityType: 'document',
+      entityId: access.doc.id,
+      data: { title: updated.title, board: access.doc.title },
+    });
   }
   changed(access.doc.id, 'card.updated', uid, card.id);
   res.json({ card: cardDTO(updated) });

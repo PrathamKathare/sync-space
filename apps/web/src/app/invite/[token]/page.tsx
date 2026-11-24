@@ -47,19 +47,30 @@ export default function InvitePage() {
           </>
         ) : invite.accepted || invite.expired ? (
           <>
-            <h1 className="text-lg font-semibold">{invite.accepted ? 'Invitation already used' : 'Invitation expired'}</h1>
-            <p className="text-sm text-muted-foreground">Ask {invite.invitedBy ?? 'the workspace admin'} for a new invitation.</p>
+            <h1 className="text-lg font-semibold">
+              {invite.accepted ? 'Invitation already used' : 'Invitation expired'}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Ask {invite.invitedBy ?? 'the workspace admin'} for a new invitation.
+            </p>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">{invite.invitedBy ?? 'Someone'} invited you to join</p>
+            <p className="text-sm text-muted-foreground">
+              {invite.invitedBy ?? 'Someone'} invited you to join
+            </p>
             <h1 className="text-xl font-semibold">{invite.workspaceName}</h1>
             <p className="text-xs text-muted-foreground">
               as a {invite.role.toLowerCase()} · sent to {invite.email}
             </p>
             {status === 'authenticated' ? (
               user?.email === invite.email ? (
-                <Button className="w-full" onClick={() => void accept()} disabled={pending} data-testid="accept-invite">
+                <Button
+                  className="w-full"
+                  onClick={() => void accept()}
+                  disabled={pending}
+                  data-testid="accept-invite"
+                >
                   {pending && <Spinner />} Accept invitation
                 </Button>
               ) : (

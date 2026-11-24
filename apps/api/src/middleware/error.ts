@@ -28,7 +28,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     res.status(400).json({ error: { code: 'INVALID_JSON', message: 'Malformed JSON body' } });
     return;
   }
-  if (typeof err === 'object' && err && 'type' in err && (err as { type: string }).type === 'entity.too.large') {
+  if (
+    typeof err === 'object' &&
+    err &&
+    'type' in err &&
+    (err as { type: string }).type === 'entity.too.large'
+  ) {
     res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' } });
     return;
   }

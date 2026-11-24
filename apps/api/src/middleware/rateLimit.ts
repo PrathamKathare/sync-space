@@ -8,8 +8,7 @@ function store(prefix: string): Options['store'] | undefined {
   if (!redis) return undefined; // memory store (single instance)
   return new RedisStore({
     prefix: `rl:${prefix}:`,
-    sendCommand: (command: string, ...args: string[]) =>
-      redis!.call(command, ...args) as Promise<RedisReply>,
+    sendCommand: (command: string, ...args: string[]) => redis!.call(command, ...args) as Promise<RedisReply>,
   });
 }
 

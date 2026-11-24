@@ -92,7 +92,11 @@ workspaceInvitationsRouter.post('/', inviteLimiter, async (req, res) => {
       data: { url: `/invite/${token}`, workspaceId: wid },
     });
   }
-  await audit('workspace.invitation_created', { userId: actor, req, data: { workspaceId: wid, email: input.email, role: input.role } });
+  await audit('workspace.invitation_created', {
+    userId: actor,
+    req,
+    data: { workspaceId: wid, email: input.email, role: input.role },
+  });
   const dto: InvitationDTO = {
     id: invite.id,
     email: invite.email,
@@ -162,16 +166,29 @@ invitationsRouter.post('/:token/accept', requireAuth, async (req, res) => {
       where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId: uid } },
     });
     if (!existing) {
-      await tx.workspaceMember.create({ data: { workspaceId: invite.workspaceId, userId: uid, role: invite.role } });
+      await tx.workspaceMember.create({
+        data: { workspaceId: invite.workspaceId, userId: uid, role: invite.role },
+      });
     } else if (!hasWorkspaceRole(existing.role, invite.role)) {
       await tx.workspaceMember.update({ where: { id: existing.id }, data: { role: invite.role } });
     }
     await recordActivity(
-      { workspaceId: invite.workspaceId, actorId: uid, type: 'member.joined', entityType: 'user', entityId: uid, data: { role: invite.role } },
+      {
+        workspaceId: invite.workspaceId,
+        actorId: uid,
+        type: 'member.joined',
+        entityType: 'user',
+        entityId: uid,
+        data: { role: invite.role },
+      },
       tx,
     );
   });
-  await audit('workspace.invitation_accepted', { userId: uid, req, data: { workspaceId: invite.workspaceId } });
+  await audit('workspace.invitation_accepted', {
+    userId: uid,
+    req,
+    data: { workspaceId: invite.workspaceId },
+  });
   if (invite.invitedById) {
     await notify({
       userIds: [invite.invitedById],
@@ -181,6 +198,9 @@ invitationsRouter.post('/:token/accept', requireAuth, async (req, res) => {
       data: { workspaceId: invite.workspaceId, url: `/w/${invite.workspaceId}` },
     });
   }
-  emitToWorkspace(invite.workspaceId, 'workspace:changed', { workspaceId: invite.workspaceId, action: 'members' });
+  emitToWorkspace(invite.workspaceId, 'workspace:changed', {
+    workspaceId: invite.workspaceId,
+    action: 'members',
+  });
   res.json({ workspaceId: invite.workspaceId });
 });

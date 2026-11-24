@@ -5,7 +5,12 @@ import { Check, MessageSquare, MoreHorizontal, RotateCcw, Trash2, X } from 'luci
 import { toast } from 'sonner';
 import { hasDocRole, type CommentDTO, type DocRole, type MemberDTO } from '@syncspace/shared';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/input';
 import { Avatar, EmptyState, Skeleton, Spinner } from '@/components/ui/misc';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -37,7 +42,9 @@ function Composer({
   const suggestions = useMemo(() => {
     if (query === null) return [];
     const q = query.toLowerCase();
-    return members.filter((m) => m.user.name.toLowerCase().includes(q) || m.user.email.toLowerCase().startsWith(q)).slice(0, 5);
+    return members
+      .filter((m) => m.user.name.toLowerCase().includes(q) || m.user.email.toLowerCase().startsWith(q))
+      .slice(0, 5);
   }, [members, query]);
 
   function onChange(v: string) {
@@ -60,7 +67,9 @@ function Composer({
     const body = value.trim();
     if (!body) return;
     // Only keep mentions whose @Name is still present in the text.
-    const ids = [...mentioned.current.entries()].filter(([, name]) => body.includes(`@${name}`)).map(([id]) => id);
+    const ids = [...mentioned.current.entries()]
+      .filter(([, name]) => body.includes(`@${name}`))
+      .map(([id]) => id);
     setPending(true);
     try {
       await onSubmit(body, ids);
@@ -97,7 +106,13 @@ function Composer({
       {suggestions.length > 0 && (
         <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-md border bg-popover p-1 shadow-lg">
           {suggestions.map((m) => (
-            <button key={m.userId} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(m)} className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-accent">
+            <button
+              key={m.userId}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(m)}
+              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-accent"
+            >
               <Avatar name={m.user.name} color={m.user.color} src={m.user.avatarUrl} size={20} />
               <span className="truncate">{m.user.name}</span>
               <span className="ml-auto truncate text-xs text-muted-foreground">{m.user.email}</span>
@@ -111,7 +126,12 @@ function Composer({
             Cancel
           </Button>
         )}
-        <Button size="sm" onClick={() => void submit()} disabled={!value.trim() || pending} data-testid="comment-submit">
+        <Button
+          size="sm"
+          onClick={() => void submit()}
+          disabled={!value.trim() || pending}
+          data-testid="comment-submit"
+        >
           {pending && <Spinner />} Comment
         </Button>
       </div>
@@ -124,24 +144,48 @@ function Body({ text }: { text: string }) {
   const parts = text.split(/(@[\w.-]+(?: [\w.-]+)?)/g);
   return (
     <p className="whitespace-pre-wrap break-words text-sm">
-      {parts.map((p, i) => (p.startsWith('@') ? <span key={i} className="font-medium text-primary">{p}</span> : <span key={i}>{p}</span>))}
+      {parts.map((p, i) =>
+        p.startsWith('@') ? (
+          <span key={i} className="font-medium text-primary">
+            {p}
+          </span>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
     </p>
   );
 }
 
-function CommentItem({ c, canModerate, onDelete }: { c: CommentDTO; canModerate: boolean; onDelete: (id: string) => void }) {
+function CommentItem({
+  c,
+  canModerate,
+  onDelete,
+}: {
+  c: CommentDTO;
+  canModerate: boolean;
+  onDelete: (id: string) => void;
+}) {
   const me = useAuth((s) => s.user);
   const mine = c.author?.id === me?.id;
   return (
     <div className="group flex gap-2.5">
-      <Avatar name={c.author?.name ?? 'Deleted user'} color={c.author?.color} src={c.author?.avatarUrl} size={24} />
+      <Avatar
+        name={c.author?.name ?? 'Deleted user'}
+        color={c.author?.color}
+        src={c.author?.avatarUrl}
+        size={24}
+      />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium">{c.author?.name ?? 'Deleted user'}</span>
           <span className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</span>
           {(mine || canModerate) && (
             <DropdownMenu>
-              <DropdownMenuTrigger className="ml-auto rounded p-0.5 opacity-0 hover:bg-accent group-hover:opacity-100" aria-label="Comment actions">
+              <DropdownMenuTrigger
+                className="ml-auto rounded p-0.5 opacity-0 hover:bg-accent group-hover:opacity-100"
+                aria-label="Comment actions"
+              >
                 <MoreHorizontal className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -230,13 +274,21 @@ export function CommentsPanel({
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {canComment && (draftAnchor !== null || filter === 'open') && (
-          <div className={cn('rounded-lg border p-3', draftAnchor !== null && 'border-primary/50 bg-primary/5')}>
-            {draftAnchor && <blockquote className="mb-2 line-clamp-3 border-l-2 border-primary pl-2 text-xs text-muted-foreground">{draftAnchor}</blockquote>}
+          <div
+            className={cn('rounded-lg border p-3', draftAnchor !== null && 'border-primary/50 bg-primary/5')}
+          >
+            {draftAnchor && (
+              <blockquote className="mb-2 line-clamp-3 border-l-2 border-primary pl-2 text-xs text-muted-foreground">
+                {draftAnchor}
+              </blockquote>
+            )}
             <Composer
               key={draftAnchor ?? 'general'}
               autoFocus={draftAnchor !== null}
               members={members}
-              placeholder={draftAnchor ? 'Comment on the selection… (@ to mention)' : 'Add a comment… (@ to mention)'}
+              placeholder={
+                draftAnchor ? 'Comment on the selection… (@ to mention)' : 'Add a comment… (@ to mention)'
+              }
               onCancel={draftAnchor !== null ? onClearDraft : undefined}
               onSubmit={async (body, ids) => {
                 await create(body, ids, undefined, draftAnchor ?? undefined);
@@ -247,22 +299,45 @@ export function CommentsPanel({
         )}
         {isLoading && <Skeleton className="h-24" />}
         {!isLoading && visible.length === 0 && (
-          <EmptyState title={filter === 'open' ? 'No open comments' : 'No resolved comments'} description={filter === 'open' && canComment ? 'Select text in the document and click Comment.' : undefined} />
+          <EmptyState
+            title={filter === 'open' ? 'No open comments' : 'No resolved comments'}
+            description={
+              filter === 'open' && canComment ? 'Select text in the document and click Comment.' : undefined
+            }
+          />
         )}
         {visible.map((t) => (
           <div key={t.id} className="space-y-3 rounded-lg border bg-card p-3" data-testid="comment-thread">
             {t.anchorText && (
-              <button className="block w-full text-left" onClick={() => onJump(t.anchorText!)} title="Show in document">
-                <blockquote className="line-clamp-2 border-l-2 border-amber-400 pl-2 text-xs text-muted-foreground hover:text-foreground">{t.anchorText}</blockquote>
+              <button
+                className="block w-full text-left"
+                onClick={() => onJump(t.anchorText!)}
+                title="Show in document"
+              >
+                <blockquote className="line-clamp-2 border-l-2 border-amber-400 pl-2 text-xs text-muted-foreground hover:text-foreground">
+                  {t.anchorText}
+                </blockquote>
               </button>
             )}
-            <CommentItem c={t} canModerate={canModerate} onDelete={(id) => void action(`/comments/${id}`, 'DELETE')} />
+            <CommentItem
+              c={t}
+              canModerate={canModerate}
+              onDelete={(id) => void action(`/comments/${id}`, 'DELETE')}
+            />
             {t.replies?.map((r) => (
               <div key={r.id} className="pl-4">
-                <CommentItem c={r} canModerate={canModerate} onDelete={(id) => void action(`/comments/${id}`, 'DELETE')} />
+                <CommentItem
+                  c={r}
+                  canModerate={canModerate}
+                  onDelete={(id) => void action(`/comments/${id}`, 'DELETE')}
+                />
               </div>
             ))}
-            {t.resolvedAt && <p className="text-xs text-muted-foreground">Resolved by {t.resolvedBy?.name ?? 'someone'} {timeAgo(t.resolvedAt)}</p>}
+            {t.resolvedAt && (
+              <p className="text-xs text-muted-foreground">
+                Resolved by {t.resolvedBy?.name ?? 'someone'} {timeAgo(t.resolvedAt)}
+              </p>
+            )}
             {canComment && (
               <div className="flex items-center gap-1">
                 {replyTo === t.id ? (
@@ -284,11 +359,20 @@ export function CommentsPanel({
                       Reply
                     </Button>
                     {t.resolvedAt ? (
-                      <Button size="sm" variant="ghost" onClick={() => void action(`/comments/${t.id}/reopen`)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void action(`/comments/${t.id}/reopen`)}
+                      >
                         <RotateCcw /> Reopen
                       </Button>
                     ) : (
-                      <Button size="sm" variant="ghost" onClick={() => void action(`/comments/${t.id}/resolve`)} data-testid="resolve-comment">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void action(`/comments/${t.id}/resolve`)}
+                        data-testid="resolve-comment"
+                      >
                         <Check /> Resolve
                       </Button>
                     )}

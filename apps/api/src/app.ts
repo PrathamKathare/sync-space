@@ -25,7 +25,10 @@ export function createApp(): Express {
   const app = express();
   app.disable('x-powered-by');
   // Correct client IPs behind a proxy (rate limiting, audit logs). Configure for your platform.
-  app.set('trust proxy', env.TRUST_PROXY === 'true' ? true : env.TRUST_PROXY === 'false' ? false : env.TRUST_PROXY);
+  app.set(
+    'trust proxy',
+    env.TRUST_PROXY === 'true' ? true : env.TRUST_PROXY === 'false' ? false : env.TRUST_PROXY,
+  );
 
   app.use((req, res, next) => {
     const incoming = req.get('x-request-id');
@@ -37,10 +40,15 @@ export function createApp(): Express {
     pinoHttp({
       logger,
       genReqId: (req) => (req as express.Request).id ?? randomUUID(),
-      customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
       autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/metrics' },
       serializers: {
-        req: (req: { id: string; method: string; url: string }) => ({ id: req.id, method: req.method, url: req.url }),
+        req: (req: { id: string; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
       },
     }),
   );

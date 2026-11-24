@@ -41,7 +41,14 @@ export async function seedWorkspaceContent(tx: Tx, workspaceId: string, userId: 
   await tx.ySnapshot.create({ data: { documentId: page.id, state: Buffer.from(state), lastUpdateId: 0n } });
 
   const board = await tx.document.create({
-    data: { workspaceId, type: 'BOARD', title: 'Team board', icon: '📋', position: POSITION_STEP * 2, createdById: userId },
+    data: {
+      workspaceId,
+      type: 'BOARD',
+      title: 'Team board',
+      icon: '📋',
+      position: POSITION_STEP * 2,
+      createdById: userId,
+    },
   });
   const titles = ['To do', 'In progress', 'Done'];
   const columns = await Promise.all(
@@ -51,9 +58,30 @@ export async function seedWorkspaceContent(tx: Tx, workspaceId: string, userId: 
   );
   await tx.boardCard.createMany({
     data: [
-      { documentId: board.id, columnId: columns[0]!.id, title: 'Invite your team', position: POSITION_STEP, createdById: userId, labels: ['setup'] },
-      { documentId: board.id, columnId: columns[0]!.id, title: 'Sketch ideas on a whiteboard', position: POSITION_STEP * 2, createdById: userId, labels: [] },
-      { documentId: board.id, columnId: columns[1]!.id, title: 'Write the project brief', position: POSITION_STEP, createdById: userId, labels: ['docs'] },
+      {
+        documentId: board.id,
+        columnId: columns[0]!.id,
+        title: 'Invite your team',
+        position: POSITION_STEP,
+        createdById: userId,
+        labels: ['setup'],
+      },
+      {
+        documentId: board.id,
+        columnId: columns[0]!.id,
+        title: 'Sketch ideas on a whiteboard',
+        position: POSITION_STEP * 2,
+        createdById: userId,
+        labels: [],
+      },
+      {
+        documentId: board.id,
+        columnId: columns[1]!.id,
+        title: 'Write the project brief',
+        position: POSITION_STEP,
+        createdById: userId,
+        labels: ['docs'],
+      },
     ],
   });
 }

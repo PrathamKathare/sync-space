@@ -38,7 +38,9 @@ export default function TrashPage() {
                 <DocIcon type={d.type} icon={d.icon} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{d.title || 'Untitled'}</div>
-                  <div className="text-xs text-muted-foreground">Deleted {d.deletedAt ? timeAgo(d.deletedAt) : ''}</div>
+                  <div className="text-xs text-muted-foreground">
+                    Deleted {d.deletedAt ? timeAgo(d.deletedAt) : ''}
+                  </div>
                 </div>
                 <Button
                   size="sm"
@@ -60,7 +62,12 @@ export default function TrashPage() {
                   variant="ghost"
                   className="text-destructive"
                   onClick={async () => {
-                    if (!confirm(`Permanently delete “${d.title}” and everything inside it? This cannot be undone.`)) return;
+                    if (
+                      !confirm(
+                        `Permanently delete “${d.title}” and everything inside it? This cannot be undone.`,
+                      )
+                    )
+                      return;
                     try {
                       await api(`/documents/${d.id}/permanent`, { method: 'DELETE' });
                       refresh();

@@ -1,6 +1,10 @@
 'use client';
 import { io, type Socket } from 'socket.io-client';
-import { PRESENCE_HEARTBEAT_MS, type ClientToServerEvents, type ServerToClientEvents } from '@syncspace/shared';
+import {
+  PRESENCE_HEARTBEAT_MS,
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+} from '@syncspace/shared';
 import { getAccessToken, refreshSession } from './api';
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

@@ -54,14 +54,19 @@ function startInstance(port: number): Promise<ChildProcess> {
         /* not up yet */
       }
       if (child.exitCode !== null) return reject(new Error(`instance exited: ${stderr}`));
-      if (Date.now() - started > 30_000) return reject(new Error(`instance on ${port} did not start: ${stderr}`));
+      if (Date.now() - started > 30_000)
+        return reject(new Error(`instance on ${port} did not start: ${stderr}`));
       setTimeout(poll, 250);
     };
     void poll();
   });
 }
 
-async function http(port: number, path: string, init: { method?: string; token?: string; body?: unknown } = {}) {
+async function http(
+  port: number,
+  path: string,
+  init: { method?: string; token?: string; body?: unknown } = {},
+) {
   const res = await fetch(`http://localhost:${port}${path}`, {
     method: init.method ?? 'GET',
     headers: {
@@ -86,15 +91,35 @@ describe.skipIf(!available)('distributed (2 instances + Redis)', () => {
   beforeAll(async () => {
     await resetDb();
     instances.push(...(await Promise.all(PORTS.map(startInstance))));
-    const a = await http(PORTS[0]!, '/api/auth/register', { method: 'POST', body: { name: 'Alice', email: 'alice@dist.test', password: 'password123' } });
-    const b = await http(PORTS[1]!, '/api/auth/register', { method: 'POST', body: { name: 'Bob', email: 'bob@dist.test', password: 'password123' } });
+    const a = await http(PORTS[0]!, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Alice', email: 'alice@dist.test', password: 'password123' },
+    });
+    const b = await http(PORTS[1]!, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Bob', email: 'bob@dist.test', password: 'password123' },
+    });
     tokenA = a.body.accessToken;
     tokenB = b.body.accessToken;
-    const ws = await http(PORTS[0]!, '/api/workspaces', { method: 'POST', token: tokenA, body: { name: 'Dist' } });
-    const inv = await http(PORTS[0]!, `/api/workspaces/${ws.body.workspace.id}/invitations`, { method: 'POST', token: tokenA, body: { email: 'bob@dist.test' } });
+    const ws = await http(PORTS[0]!, '/api/workspaces', {
+      method: 'POST',
+      token: tokenA,
+      body: { name: 'Dist' },
+    });
+    const inv = await http(PORTS[0]!, `/api/workspaces/${ws.body.workspace.id}/invitations`, {
+      method: 'POST',
+      token: tokenA,
+      body: { email: 'bob@dist.test' },
+    });
     const token = String(inv.body.invitation.inviteUrl).split('/invite/')[1];
-    expect((await http(PORTS[1]!, `/api/invitations/${token}/accept`, { method: 'POST', token: tokenB })).status).toBe(200);
-    const doc = await http(PORTS[0]!, `/api/workspaces/${ws.body.workspace.id}/documents`, { method: 'POST', token: tokenA, body: { title: 'Shared' } });
+    expect(
+      (await http(PORTS[1]!, `/api/invitations/${token}/accept`, { method: 'POST', token: tokenB })).status,
+    ).toBe(200);
+    const doc = await http(PORTS[0]!, `/api/workspaces/${ws.body.workspace.id}/documents`, {
+      method: 'POST',
+      token: tokenA,
+      body: { title: 'Shared' },
+    });
     docId = doc.body.document.id;
   }, 90_000);
 
@@ -117,7 +142,10 @@ describe.skipIf(!available)('distributed (2 instances + Redis)', () => {
     const b = await client(PORTS[1]!, tokenB);
     a.doc.getText('t').insert(0, 'from-A ');
     b.doc.getText('t').insert(0, 'from-B ');
-    await waitFor(() => a.text() === b.text() && a.text().includes('from-A') && a.text().includes('from-B'), 10_000);
+    await waitFor(
+      () => a.text() === b.text() && a.text().includes('from-A') && a.text().includes('from-B'),
+      10_000,
+    );
 
     // A third client joining instance B gets state that originated on instance A.
     const c = await client(PORTS[1]!, tokenA);

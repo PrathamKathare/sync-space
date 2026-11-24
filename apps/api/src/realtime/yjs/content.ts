@@ -82,7 +82,12 @@ const BLOCK_NODES = new Set([
 
 function walk(node: Y.XmlElement | Y.XmlFragment | Y.XmlText, out: string[]): void {
   if (node instanceof Y.XmlText) {
-    out.push(node.toDelta().map((d: { insert: unknown }) => (typeof d.insert === 'string' ? d.insert : '')).join(''));
+    out.push(
+      node
+        .toDelta()
+        .map((d: { insert: unknown }) => (typeof d.insert === 'string' ? d.insert : ''))
+        .join(''),
+    );
     return;
   }
   const isBlock = node instanceof Y.XmlElement && BLOCK_NODES.has(node.nodeName);
@@ -96,7 +101,10 @@ function walk(node: Y.XmlElement | Y.XmlFragment | Y.XmlText, out: string[]): vo
 export function extractPageText(doc: Y.Doc): string {
   const out: string[] = [];
   walk(doc.getXmlFragment(PAGE_FIELD), out);
-  return out.join('').replace(/\n{3,}/g, '\n\n').trim();
+  return out
+    .join('')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /** Text content of whiteboard sticky notes / text shapes. */
@@ -121,7 +129,12 @@ export function extractText(doc: Y.Doc, type: 'PAGE' | 'WHITEBOARD' | 'BOARD'): 
  * replaced by clones of the source's content inside one transaction. History is preserved because
  * this is an ordinary forward update, not a rewrite of the update log.
  */
-export function replaceContent(target: Y.Doc, source: Y.Doc, type: 'PAGE' | 'WHITEBOARD', origin: unknown): void {
+export function replaceContent(
+  target: Y.Doc,
+  source: Y.Doc,
+  type: 'PAGE' | 'WHITEBOARD',
+  origin: unknown,
+): void {
   target.transact(() => {
     if (type === 'PAGE') {
       const dst = target.getXmlFragment(PAGE_FIELD);

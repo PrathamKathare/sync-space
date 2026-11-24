@@ -101,7 +101,9 @@ documentsRouter.get('/:id', async (req, res) => {
   const createdBy = access.doc.createdById
     ? await prisma.user.findUnique({ where: { id: access.doc.createdById }, select: publicUserSelect })
     : null;
-  res.json({ document: { ...docs.toDocumentDTO(access.doc, access.role), createdBy: toPublicUser(createdBy) } });
+  res.json({
+    document: { ...docs.toDocumentDTO(access.doc, access.role), createdBy: toPublicUser(createdBy) },
+  });
 });
 
 documentsRouter.patch('/:id', async (req, res) => {
@@ -114,14 +116,29 @@ documentsRouter.patch('/:id', async (req, res) => {
     data: { ...input, ...(input.title !== undefined ? { title: input.title || 'Untitled' } : {}) },
   });
   emitToDoc(updated.id, 'document:changed', { docId: updated.id, title: updated.title, icon: updated.icon });
-  emitToWorkspace(updated.workspaceId, 'tree:changed', { workspaceId: updated.workspaceId, documentId: updated.id, action: 'updated' });
+  emitToWorkspace(updated.workspaceId, 'tree:changed', {
+    workspaceId: updated.workspaceId,
+    documentId: updated.id,
+    action: 'updated',
+  });
   if (input.visibility) {
     // Visibility changes can revoke access for whole groups: make every live client re-check.
     emitToDoc(updated.id, 'doc:access-changed', { docId: updated.id });
-    await audit('document.visibility_changed', { userId: uid, req, data: { documentId: updated.id, visibility: input.visibility } });
+    await audit('document.visibility_changed', {
+      userId: uid,
+      req,
+      data: { documentId: updated.id, visibility: input.visibility },
+    });
   }
   if (input.title !== undefined && input.title !== access.doc.title) {
-    await recordActivity({ workspaceId: updated.workspaceId, actorId: uid, type: 'document.renamed', entityType: 'document', entityId: updated.id, data: { from: access.doc.title, to: updated.title } });
+    await recordActivity({
+      workspaceId: updated.workspaceId,
+      actorId: uid,
+      type: 'document.renamed',
+      entityType: 'document',
+      entityId: updated.id,
+      data: { from: access.doc.title, to: updated.title },
+    });
   }
   res.json({ document: docs.toDocumentDTO(updated, access.role) });
 });
@@ -171,8 +188,16 @@ documentsRouter.delete('/:id/permanent', async (req, res) => {
     prisma.document.delete({ where: { id: access.doc.id } }),
   ]);
   await Promise.allSettled(attachments.map((a) => storage.delete(a.storageKey)));
-  await audit('document.purged', { userId: uid, req, data: { documentId: access.doc.id, title: access.doc.title, count: ids.length } });
-  emitToWorkspace(access.doc.workspaceId, 'tree:changed', { workspaceId: access.doc.workspaceId, documentId: access.doc.id, action: 'purged' });
+  await audit('document.purged', {
+    userId: uid,
+    req,
+    data: { documentId: access.doc.id, title: access.doc.title, count: ids.length },
+  });
+  emitToWorkspace(access.doc.workspaceId, 'tree:changed', {
+    workspaceId: access.doc.workspaceId,
+    documentId: access.doc.id,
+    action: 'purged',
+  });
   res.status(204).end();
 });
 
@@ -184,7 +209,11 @@ documentsRouter.get('/:id/permissions', async (req, res) => {
     include: { user: { select: publicUserSelect } },
     orderBy: { createdAt: 'asc' },
   });
-  const dto: DocumentPermissionDTO[] = perms.map((p) => ({ userId: p.userId, role: p.role, user: toPublicUser(p.user) }));
+  const dto: DocumentPermissionDTO[] = perms.map((p) => ({
+    userId: p.userId,
+    role: p.role,
+    user: toPublicUser(p.user),
+  }));
   res.json({ permissions: dto, visibility: access.doc.visibility });
 });
 
@@ -194,14 +223,22 @@ documentsRouter.post('/:id/permissions', inviteLimiter, async (req, res) => {
   requireStructuralRights(access);
   const { email, role } = body(req, shareDocumentSchema);
   const target = await prisma.user.findUnique({ where: { email } });
-  if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'No SyncSpace account uses that email — invite them to the workspace first');
+  if (!target)
+    throw new AppError(
+      404,
+      'USER_NOT_FOUND',
+      'No SyncSpace account uses that email — invite them to the workspace first',
+    );
   if (target.id === uid) throw badRequest('You already have access');
   const wid = access.doc.workspaceId;
 
   await prisma.$transaction(async (tx) => {
-    const membership = await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: wid, userId: target.id } } });
+    const membership = await tx.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId: wid, userId: target.id } },
+    });
     // Sharing with an outsider makes them a GUEST: they see only what is explicitly shared.
-    if (!membership) await tx.workspaceMember.create({ data: { workspaceId: wid, userId: target.id, role: 'GUEST' } });
+    if (!membership)
+      await tx.workspaceMember.create({ data: { workspaceId: wid, userId: target.id, role: 'GUEST' } });
     await tx.documentPermission.upsert({
       where: { documentId_userId: { documentId: access.doc.id, userId: target.id } },
       create: { documentId: access.doc.id, userId: target.id, role, grantedById: uid },
@@ -217,7 +254,11 @@ documentsRouter.post('/:id/permissions', inviteLimiter, async (req, res) => {
     body: `You can ${role === 'EDITOR' ? 'edit' : role === 'COMMENTER' ? 'comment on' : 'view'} this document.`,
     data: { documentId: access.doc.id, workspaceId: wid, url: `/w/${wid}/d/${access.doc.id}` },
   });
-  await audit('document.shared', { userId: uid, req, data: { documentId: access.doc.id, target: target.id, role } });
+  await audit('document.shared', {
+    userId: uid,
+    req,
+    data: { documentId: access.doc.id, target: target.id, role },
+  });
   emitToUser(target.id, 'doc:access-changed', { docId: access.doc.id });
   emitToUser(target.id, 'workspace:changed', { workspaceId: wid, action: 'shared' });
   emitToWorkspace(wid, 'tree:changed', { workspaceId: wid, documentId: access.doc.id, action: 'updated' });
@@ -229,7 +270,9 @@ documentsRouter.delete('/:id/permissions/:uid', async (req, res) => {
   const access = await requireDocRole(param(req, 'id'), uid, 'EDITOR');
   const target = param(req, 'uid');
   if (target !== uid) requireStructuralRights(access);
-  const r = await prisma.documentPermission.deleteMany({ where: { documentId: access.doc.id, userId: target } });
+  const r = await prisma.documentPermission.deleteMany({
+    where: { documentId: access.doc.id, userId: target },
+  });
   if (r.count === 0) throw notFound('Permission');
   await audit('document.unshared', { userId: uid, req, data: { documentId: access.doc.id, target } });
   // Remove live sockets from the room on every instance; the client re-joins if it still has access.
@@ -237,4 +280,3 @@ documentsRouter.delete('/:id/permissions/:uid', async (req, res) => {
   emitToUser(target, 'doc:access-changed', { docId: access.doc.id });
   res.status(204).end();
 });
-

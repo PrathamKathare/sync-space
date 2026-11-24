@@ -27,7 +27,9 @@ export default function WorkspacesIndex() {
     <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-primary/5 to-background px-4">
       <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-sm">
         <h1 className="text-xl font-semibold">Create your first workspace</h1>
-        <p className="mb-5 mt-1 text-sm text-muted-foreground">We&apos;ll add a welcome page and a starter board so you can explore.</p>
+        <p className="mb-5 mt-1 text-sm text-muted-foreground">
+          We&apos;ll add a welcome page and a starter board so you can explore.
+        </p>
         <CreateWorkspaceForm />
       </div>
     </div>

@@ -78,7 +78,9 @@ googleRouter.get('/google/callback', authLimiter, async (req: Request, res: Resp
     if (!tokenRes.ok) return fail(res, 'oauth_exchange_failed');
     const tokens = (await tokenRes.json()) as { access_token?: string };
     if (!tokens.access_token) return fail(res, 'oauth_exchange_failed');
-    const infoRes = await fetch(USERINFO_URL, { headers: { authorization: `Bearer ${tokens.access_token}` } });
+    const infoRes = await fetch(USERINFO_URL, {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+    });
     if (!infoRes.ok) return fail(res, 'oauth_profile_failed');
     const info = (await infoRes.json()) as {
       sub?: string;

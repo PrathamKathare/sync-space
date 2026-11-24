@@ -7,21 +7,44 @@ import type { BoardCardDTO, BoardDTO, DocRole, MemberDTO, UpdateCardInput } from
 import { positionBetween } from '@syncspace/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input, Label, NativeSelect, Textarea } from '@/components/ui/input';
 import { Avatar, Badge, Skeleton } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
 import { qk, useBoard, useMembers } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 
-const LABEL_COLORS = ['bg-rose-500/15 text-rose-600', 'bg-amber-500/15 text-amber-700', 'bg-emerald-500/15 text-emerald-700', 'bg-sky-500/15 text-sky-700', 'bg-violet-500/15 text-violet-700'];
+const LABEL_COLORS = [
+  'bg-rose-500/15 text-rose-600',
+  'bg-amber-500/15 text-amber-700',
+  'bg-emerald-500/15 text-emerald-700',
+  'bg-sky-500/15 text-sky-700',
+  'bg-violet-500/15 text-violet-700',
+];
 function labelClass(l: string): string {
   let h = 0;
   for (const c of l) h = (h * 31 + c.charCodeAt(0)) | 0;
   return LABEL_COLORS[Math.abs(h) % LABEL_COLORS.length]!;
 }
 
-function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCardDTO; members: MemberDTO[]; canEdit: boolean; onClose: () => void; docId: string }) {
+function CardDialog({
+  card,
+  members,
+  canEdit,
+  onClose,
+  docId,
+}: {
+  card: BoardCardDTO;
+  members: MemberDTO[];
+  canEdit: boolean;
+  onClose: () => void;
+  docId: string;
+}) {
   const qc = useQueryClient();
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description ?? '');
@@ -53,7 +76,12 @@ function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCar
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Assignee</Label>
-            <NativeSelect className="w-full" disabled={!canEdit} value={card.assigneeId ?? ''} onChange={(e) => void patch({ assigneeId: e.target.value || null })}>
+            <NativeSelect
+              className="w-full"
+              disabled={!canEdit}
+              value={card.assigneeId ?? ''}
+              onChange={(e) => void patch({ assigneeId: e.target.value || null })}
+            >
               <option value="">Unassigned</option>
               {members.map((m) => (
                 <option key={m.userId} value={m.userId}>
@@ -68,7 +96,11 @@ function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCar
               type="date"
               disabled={!canEdit}
               defaultValue={card.dueDate ? card.dueDate.slice(0, 10) : ''}
-              onChange={(e) => void patch({ dueDate: e.target.value ? new Date(`${e.target.value}T12:00:00Z`).toISOString() : null })}
+              onChange={(e) =>
+                void patch({
+                  dueDate: e.target.value ? new Date(`${e.target.value}T12:00:00Z`).toISOString() : null,
+                })
+              }
             />
           </div>
         </div>
@@ -76,10 +108,19 @@ function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCar
           <Label>Labels</Label>
           <div className="flex flex-wrap items-center gap-1.5">
             {card.labels.map((l) => (
-              <span key={l} className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', labelClass(l))}>
+              <span
+                key={l}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                  labelClass(l),
+                )}
+              >
                 {l}
                 {canEdit && (
-                  <button onClick={() => void patch({ labels: card.labels.filter((x) => x !== l) })} aria-label={`Remove ${l}`}>
+                  <button
+                    onClick={() => void patch({ labels: card.labels.filter((x) => x !== l) })}
+                    aria-label={`Remove ${l}`}
+                  >
                     <X className="size-3" />
                   </button>
                 )}
@@ -94,7 +135,12 @@ function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCar
                   setLabel('');
                 }}
               >
-                <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Add label…" className="h-7 w-28 text-xs" />
+                <Input
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="Add label…"
+                  className="h-7 w-28 text-xs"
+                />
               </form>
             )}
           </div>
@@ -106,7 +152,9 @@ function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCar
             disabled={!canEdit}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            onBlur={() => description !== (card.description ?? '') && void patch({ description: description || null })}
+            onBlur={() =>
+              description !== (card.description ?? '') && void patch({ description: description || null })
+            }
             placeholder="Add more detail…"
           />
         </div>
@@ -116,7 +164,9 @@ function CardDialog({ card, members, canEdit, onClose, docId }: { card: BoardCar
               variant="ghost"
               className="text-destructive"
               onClick={async () => {
-                await api(`/board/cards/${card.id}`, { method: 'DELETE' }).catch((err: unknown) => toast.error(errorMessage(err)));
+                await api(`/board/cards/${card.id}`, { method: 'DELETE' }).catch((err: unknown) =>
+                  toast.error(errorMessage(err)),
+                );
                 await qc.invalidateQueries({ queryKey: qk.board(docId) });
                 onClose();
               }}
@@ -157,7 +207,11 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
       const idx = beforeId ? target.cards.findIndex((c) => c.id === beforeId) : target.cards.length;
       const before = idx > 0 ? target.cards[idx - 1]!.position : null;
       const after = idx >= 0 && idx < target.cards.length ? target.cards[idx]!.position : null;
-      target.cards.splice(idx < 0 ? target.cards.length : idx, 0, { ...card, columnId, position: positionBetween(before, after) });
+      target.cards.splice(idx < 0 ? target.cards.length : idx, 0, {
+        ...card,
+        columnId,
+        position: positionBetween(before, after),
+      });
       return { ...old, board: { ...old.board, columns } };
     });
     try {
@@ -199,12 +253,16 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
       {board.columns.map((col) => (
         <div
           key={col.id}
-          className={cn('flex max-h-full w-72 shrink-0 flex-col rounded-xl bg-muted/60', dragCard && dropTarget?.columnId === col.id && 'ring-2 ring-primary/40')}
+          className={cn(
+            'flex max-h-full w-72 shrink-0 flex-col rounded-xl bg-muted/60',
+            dragCard && dropTarget?.columnId === col.id && 'ring-2 ring-primary/40',
+          )}
           onDragOver={(e) => {
             if (!dragCard) return;
             e.preventDefault();
             if (dropTarget?.columnId !== col.id || dropTarget.beforeId !== null) {
-              if (!(e.target as HTMLElement).closest('[data-card-id]')) setDropTarget({ columnId: col.id, beforeId: null });
+              if (!(e.target as HTMLElement).closest('[data-card-id]'))
+                setDropTarget({ columnId: col.id, beforeId: null });
             }
           }}
           onDrop={(e) => {
@@ -221,7 +279,10 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
             </span>
             {canEdit && (
               <DropdownMenu>
-                <DropdownMenuTrigger className="rounded p-1 text-muted-foreground hover:bg-background" aria-label="Column actions">
+                <DropdownMenuTrigger
+                  className="rounded p-1 text-muted-foreground hover:bg-background"
+                  aria-label="Column actions"
+                >
                   <MoreHorizontal className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -229,7 +290,9 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
                     onSelect={async () => {
                       const title = prompt('Rename column', col.title)?.trim();
                       if (!title) return;
-                      await api(`/board/columns/${col.id}`, { method: 'PATCH', body: { title } }).catch((err: unknown) => toast.error(errorMessage(err)));
+                      await api(`/board/columns/${col.id}`, { method: 'PATCH', body: { title } }).catch(
+                        (err: unknown) => toast.error(errorMessage(err)),
+                      );
                       void qc.invalidateQueries({ queryKey: qk.board(docId) });
                     }}
                   >
@@ -238,8 +301,14 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
                   <DropdownMenuItem
                     destructive
                     onSelect={async () => {
-                      if (col.cards.length && !confirm(`Delete “${col.title}” and its ${col.cards.length} cards?`)) return;
-                      await api(`/board/columns/${col.id}`, { method: 'DELETE' }).catch((err: unknown) => toast.error(errorMessage(err)));
+                      if (
+                        col.cards.length &&
+                        !confirm(`Delete “${col.title}” and its ${col.cards.length} cards?`)
+                      )
+                        return;
+                      await api(`/board/columns/${col.id}`, { method: 'DELETE' }).catch((err: unknown) =>
+                        toast.error(errorMessage(err)),
+                      );
                       void qc.invalidateQueries({ queryKey: qk.board(docId) });
                     }}
                   >
@@ -275,16 +344,26 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
                       const before = e.clientY < rect.top + rect.height / 2;
                       const idx = col.cards.findIndex((x) => x.id === c.id);
                       const beforeId = before ? c.id : (col.cards[idx + 1]?.id ?? null);
-                      if (dropTarget?.columnId !== col.id || dropTarget.beforeId !== beforeId) setDropTarget({ columnId: col.id, beforeId });
+                      if (dropTarget?.columnId !== col.id || dropTarget.beforeId !== beforeId)
+                        setDropTarget({ columnId: col.id, beforeId });
                     }}
                     onClick={() => setOpenCard(c.id)}
-                    className={cn('cursor-pointer rounded-lg border bg-card p-3 shadow-xs transition-shadow hover:shadow-md', dragCard === c.id && 'opacity-40')}
+                    className={cn(
+                      'cursor-pointer rounded-lg border bg-card p-3 shadow-xs transition-shadow hover:shadow-md',
+                      dragCard === c.id && 'opacity-40',
+                    )}
                     data-testid="kanban-card"
                   >
                     {c.labels.length > 0 && (
                       <div className="mb-1.5 flex flex-wrap gap-1">
                         {c.labels.map((l) => (
-                          <span key={l} className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-medium', labelClass(l))}>
+                          <span
+                            key={l}
+                            className={cn(
+                              'rounded-full px-1.5 py-0.5 text-[10px] font-medium',
+                              labelClass(l),
+                            )}
+                          >
                             {l}
                           </span>
                         ))}
@@ -295,18 +374,32 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
                       <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                         {c.dueDate && (
                           <span className={cn('flex items-center gap-1', overdue && 'text-destructive')}>
-                            <Calendar className="size-3" /> {new Date(c.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                            <Calendar className="size-3" />{' '}
+                            {new Date(c.dueDate).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
                           </span>
                         )}
                         {c.description && <Tag className="size-3" aria-label="Has description" />}
-                        {assignee && <Avatar className="ml-auto" name={assignee.user.name} color={assignee.user.color} src={assignee.user.avatarUrl} size={20} />}
+                        {assignee && (
+                          <Avatar
+                            className="ml-auto"
+                            name={assignee.user.name}
+                            color={assignee.user.color}
+                            src={assignee.user.avatarUrl}
+                            size={20}
+                          />
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
               );
             })}
-            {dropTarget?.columnId === col.id && dropTarget.beforeId === null && dragCard && <div className="h-1 rounded bg-primary/60" />}
+            {dropTarget?.columnId === col.id && dropTarget.beforeId === null && dragCard && (
+              <div className="h-1 rounded bg-primary/60" />
+            )}
           </div>
           {canEdit && (
             <div className="p-2 pt-0">
@@ -317,10 +410,21 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
                     void addCard(col.id);
                   }}
                 >
-                  <Input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onBlur={() => !newTitle && setAdding(null)} placeholder="Card title…" data-testid="new-card-input" />
+                  <Input
+                    autoFocus
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    onBlur={() => !newTitle && setAdding(null)}
+                    placeholder="Card title…"
+                    data-testid="new-card-input"
+                  />
                 </form>
               ) : (
-                <button onClick={() => setAdding(col.id)} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-background hover:text-foreground" data-testid="add-card">
+                <button
+                  onClick={() => setAdding(col.id)}
+                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-background hover:text-foreground"
+                  data-testid="add-card"
+                >
                   <Plus className="size-4" /> Add card
                 </button>
               )}
@@ -336,15 +440,35 @@ export function KanbanBoard({ docId, workspaceId }: { docId: string; workspaceId
             const title = newColumn.trim();
             if (!title) return;
             setNewColumn('');
-            await api(`/documents/${docId}/board/columns`, { body: { title } }).catch((err: unknown) => toast.error(errorMessage(err)));
+            await api(`/documents/${docId}/board/columns`, { body: { title } }).catch((err: unknown) =>
+              toast.error(errorMessage(err)),
+            );
             void qc.invalidateQueries({ queryKey: qk.board(docId) });
           }}
         >
-          <Input value={newColumn} onChange={(e) => setNewColumn(e.target.value)} placeholder="+ Add column" className="bg-muted/40" />
+          <Input
+            value={newColumn}
+            onChange={(e) => setNewColumn(e.target.value)}
+            placeholder="+ Add column"
+            className="bg-muted/40"
+          />
         </form>
       )}
-      {card && <CardDialog key={card.id} card={card} members={members} canEdit={canEdit} docId={docId} onClose={() => setOpenCard(null)} />}
-      {!canEdit && <Badge variant="outline" className="fixed bottom-4 left-1/2 -translate-x-1/2">View only</Badge>}
+      {card && (
+        <CardDialog
+          key={card.id}
+          card={card}
+          members={members}
+          canEdit={canEdit}
+          docId={docId}
+          onClose={() => setOpenCard(null)}
+        />
+      )}
+      {!canEdit && (
+        <Badge variant="outline" className="fixed bottom-4 left-1/2 -translate-x-1/2">
+          View only
+        </Badge>
+      )}
     </div>
   );
 }

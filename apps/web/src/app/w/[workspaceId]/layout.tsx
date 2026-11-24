@@ -20,7 +20,9 @@ function Shell({ workspaceId, children }: { workspaceId: string; children: React
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-3">
         <p className="text-lg font-semibold">Workspace not found</p>
-        <p className="text-sm text-muted-foreground">It may have been deleted, or you no longer have access.</p>
+        <p className="text-sm text-muted-foreground">
+          It may have been deleted, or you no longer have access.
+        </p>
         <Button asChild variant="outline">
           <Link href="/w">Go to my workspaces</Link>
         </Button>

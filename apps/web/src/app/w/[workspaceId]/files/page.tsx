@@ -47,21 +47,38 @@ export default function FilesPage() {
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold">Files</h1>
-            <p className="text-sm text-muted-foreground">Images, PDFs, Office documents, text and zip files up to 10 MB. Drop files anywhere here.</p>
+            <p className="text-sm text-muted-foreground">
+              Images, PDFs, Office documents, text and zip files up to 10 MB. Drop files anywhere here.
+            </p>
           </div>
           <Button onClick={() => input.current?.click()} disabled={uploading} data-testid="upload-button">
             {uploading ? <Spinner /> : <Upload />} Upload
           </Button>
-          <input ref={input} type="file" multiple hidden onChange={(e) => void onFiles(e.target.files)} data-testid="file-input" />
+          <input
+            ref={input}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => void onFiles(e.target.files)}
+            data-testid="file-input"
+          />
         </div>
         {isLoading ? (
           <Skeleton className="h-40" />
         ) : !files?.length ? (
-          <EmptyState icon={<Upload />} title="No files yet" description="Upload files to share them with your workspace, or insert images into pages." />
+          <EmptyState
+            icon={<Upload />}
+            title="No files yet"
+            description="Upload files to share them with your workspace, or insert images into pages."
+          />
         ) : (
           <Card className="divide-y">
             {files.map((f) => {
-              const Icon = f.mimeType.startsWith('image/') ? FileImage : f.mimeType === 'application/pdf' || f.mimeType.startsWith('text/') ? FileText : File;
+              const Icon = f.mimeType.startsWith('image/')
+                ? FileImage
+                : f.mimeType === 'application/pdf' || f.mimeType.startsWith('text/')
+                  ? FileText
+                  : File;
               return (
                 <div key={f.id} className="flex items-center gap-3 px-4 py-3" data-testid="file-row">
                   {f.mimeType.startsWith('image/') ? (
@@ -71,14 +88,20 @@ export default function FilesPage() {
                     <Icon className="size-10 rounded bg-muted p-2 text-muted-foreground" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <a href={f.url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium hover:underline">
+                    <a
+                      href={f.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate text-sm font-medium hover:underline"
+                    >
                       {f.filename}
                     </a>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       {formatBytes(f.size)} · {timeAgo(f.createdAt)}
                       {f.uploader && (
                         <>
-                          · <Avatar name={f.uploader.name} color={f.uploader.color} size={14} /> {f.uploader.name}
+                          · <Avatar name={f.uploader.name} color={f.uploader.color} size={14} />{' '}
+                          {f.uploader.name}
                         </>
                       )}
                       {f.documentId && docTitle.has(f.documentId) && (

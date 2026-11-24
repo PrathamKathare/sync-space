@@ -16,7 +16,10 @@ import { createVersion, toVersionDTO } from './versions.service.js';
 export const versionsRouter = Router({ mergeParams: true });
 versionsRouter.use(requireAuth);
 
-const include = { createdBy: { select: publicUserSelect }, restoredFrom: { select: { number: true } } } as const;
+const include = {
+  createdBy: { select: publicUserSelect },
+  restoredFrom: { select: { number: true } },
+} as const;
 
 versionsRouter.get('/', async (req, res) => {
   const access = await requireDocRole(param(req, 'id'), userId(req), 'VIEWER');
@@ -36,14 +39,24 @@ versionsRouter.post('/', async (req, res) => {
   const { label } = body(req, createVersionSchema);
   // Snapshot the live state (includes edits not yet flushed to the log).
   const state = await collab.withDoc(access.doc.id, (shared) => Y.encodeStateAsUpdate(shared.doc));
-  const v = await createVersion({ documentId: access.doc.id, state, title: access.doc.title, reason: 'MANUAL', label, createdById: uid });
+  const v = await createVersion({
+    documentId: access.doc.id,
+    state,
+    title: access.doc.title,
+    reason: 'MANUAL',
+    label,
+    createdById: uid,
+  });
   const full = await prisma.documentVersion.findUniqueOrThrow({ where: { id: v.id }, include });
   res.status(201).json({ version: toVersionDTO(full) });
 });
 
 versionsRouter.get('/:vid', async (req, res) => {
   const access = await requireDocRole(param(req, 'id'), userId(req), 'VIEWER');
-  const v = await prisma.documentVersion.findFirst({ where: { id: param(req, 'vid'), documentId: access.doc.id }, include });
+  const v = await prisma.documentVersion.findFirst({
+    where: { id: param(req, 'vid'), documentId: access.doc.id },
+    include,
+  });
   if (!v) throw notFound('Version');
   res.json({ version: { ...toVersionDTO(v), state: Buffer.from(v.state).toString('base64') } });
 });
@@ -57,7 +70,9 @@ versionsRouter.post('/:vid/restore', async (req, res) => {
   const access = await requireDocRole(param(req, 'id'), uid, 'EDITOR');
   const docType = access.doc.type;
   if (docType === 'BOARD') throw badRequest('Boards do not have version history');
-  const target = await prisma.documentVersion.findFirst({ where: { id: param(req, 'vid'), documentId: access.doc.id } });
+  const target = await prisma.documentVersion.findFirst({
+    where: { id: param(req, 'vid'), documentId: access.doc.id },
+  });
   if (!target) throw notFound('Version');
 
   const restored = await collab.withDoc(access.doc.id, async (shared) => {
@@ -86,9 +101,24 @@ versionsRouter.post('/:vid/restore', async (req, res) => {
       restoredFromId: target.id,
     });
   });
-  await audit('document.version_restored', { userId: uid, req, data: { documentId: access.doc.id, version: target.number } });
-  await recordActivity({ workspaceId: access.doc.workspaceId, actorId: uid, type: 'document.restored_version', entityType: 'document', entityId: access.doc.id, data: { title: access.doc.title, version: target.number } });
-  emitToDoc(access.doc.id, 'version:restored', { docId: access.doc.id, versionNumber: target.number, actorId: uid });
+  await audit('document.version_restored', {
+    userId: uid,
+    req,
+    data: { documentId: access.doc.id, version: target.number },
+  });
+  await recordActivity({
+    workspaceId: access.doc.workspaceId,
+    actorId: uid,
+    type: 'document.restored_version',
+    entityType: 'document',
+    entityId: access.doc.id,
+    data: { title: access.doc.title, version: target.number },
+  });
+  emitToDoc(access.doc.id, 'version:restored', {
+    docId: access.doc.id,
+    versionNumber: target.number,
+    actorId: uid,
+  });
   const full = await prisma.documentVersion.findUniqueOrThrow({ where: { id: restored.id }, include });
   res.json({ version: toVersionDTO(full) });
 });

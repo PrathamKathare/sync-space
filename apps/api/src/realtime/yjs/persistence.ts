@@ -69,7 +69,11 @@ export async function compact(documentId: string): Promise<boolean> {
   );
 }
 
-export async function updateSearchText(documentId: string, doc: Y.Doc, type: 'PAGE' | 'WHITEBOARD' | 'BOARD') {
+export async function updateSearchText(
+  documentId: string,
+  doc: Y.Doc,
+  type: 'PAGE' | 'WHITEBOARD' | 'BOARD',
+) {
   if (type === 'BOARD') return;
   const text = extractText(doc, type).slice(0, 200_000);
   try {

@@ -38,7 +38,11 @@ export const useAuth = create<AuthState>((set, get) => ({
   setUser: (user) => set({ user }),
   logout: async () => {
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include', headers: { 'x-syncspace-csrf': '1' } });
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'x-syncspace-csrf': '1' },
+      });
     } finally {
       get().clear();
     }
@@ -55,5 +59,7 @@ export async function login(email: string, password: string): Promise<void> {
 }
 
 export async function register(name: string, email: string, password: string): Promise<void> {
-  useAuth.getState().setSession(await api<AuthResponse>('/auth/register', { body: { name, email, password } }));
+  useAuth
+    .getState()
+    .setSession(await api<AuthResponse>('/auth/register', { body: { name, email, password } }));
 }

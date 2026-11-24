@@ -6,7 +6,14 @@ import { Copy, LogOut, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { hasWorkspaceRole, type WorkspaceRole } from '@syncspace/shared';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input, Label, NativeSelect } from '@/components/ui/input';
 import { Avatar, Badge, Card, Spinner } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
@@ -58,7 +65,9 @@ export default function WorkspaceSettings() {
     e.preventDefault();
     setInviting(true);
     try {
-      const res = await api<{ invitation: { inviteUrl: string } }>(`/workspaces/${workspaceId}/invitations`, { body: { email: inviteEmail, role: inviteRole } });
+      const res = await api<{ invitation: { inviteUrl: string } }>(`/workspaces/${workspaceId}/invitations`, {
+        body: { email: inviteEmail, role: inviteRole },
+      });
       setInviteLink(res.invitation.inviteUrl);
       setInviteEmail('');
       toast.success('Invitation sent');
@@ -75,7 +84,9 @@ export default function WorkspaceSettings() {
       <div className="mx-auto max-w-3xl space-y-8 px-8 py-10">
         <div>
           <h1 className="text-2xl font-semibold">Workspace settings</h1>
-          <p className="text-sm text-muted-foreground">Your role: {ws.role.toLowerCase()} — {ROLE_HELP[ws.role]}</p>
+          <p className="text-sm text-muted-foreground">
+            Your role: {ws.role.toLowerCase()} — {ROLE_HELP[ws.role]}
+          </p>
         </div>
 
         <Card className="space-y-4 p-6">
@@ -94,11 +105,23 @@ export default function WorkspaceSettings() {
           >
             <div className="space-y-1.5">
               <Label htmlFor="ws-name">Name</Label>
-              <Input id="ws-name" value={name} disabled={!isAdmin} onChange={(e) => setName(e.target.value)} maxLength={80} />
+              <Input
+                id="ws-name"
+                value={name}
+                disabled={!isAdmin}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={80}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ws-desc">Description</Label>
-              <Input id="ws-desc" value={description} disabled={!isAdmin} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
+              <Input
+                id="ws-desc"
+                value={description}
+                disabled={!isAdmin}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={500}
+              />
             </div>
             {isAdmin && (
               <Button type="submit" disabled={update.isPending || !name.trim()}>
@@ -114,8 +137,20 @@ export default function WorkspaceSettings() {
               <UserPlus className="size-4" /> Invite people
             </h2>
             <form onSubmit={invite} className="flex flex-wrap gap-2">
-              <Input type="email" required placeholder="teammate@company.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="min-w-56 flex-1" data-testid="invite-email" />
-              <NativeSelect value={inviteRole} onChange={(e) => setInviteRole(e.target.value as WorkspaceRole)} aria-label="Role">
+              <Input
+                type="email"
+                required
+                placeholder="teammate@company.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="min-w-56 flex-1"
+                data-testid="invite-email"
+              />
+              <NativeSelect
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as WorkspaceRole)}
+                aria-label="Role"
+              >
                 {isOwner && <option value="ADMIN">Admin</option>}
                 <option value="MEMBER">Member</option>
                 <option value="GUEST">Guest</option>
@@ -154,7 +189,9 @@ export default function WorkspaceSettings() {
                       variant="ghost"
                       aria-label="Revoke invitation"
                       onClick={async () => {
-                        await api(`/workspaces/${workspaceId}/invitations/${i.id}`, { method: 'DELETE' }).catch((err: unknown) => toast.error(errorMessage(err)));
+                        await api(`/workspaces/${workspaceId}/invitations/${i.id}`, {
+                          method: 'DELETE',
+                        }).catch((err: unknown) => toast.error(errorMessage(err)));
                         void qc.invalidateQueries({ queryKey: qk.invitations(workspaceId) });
                       }}
                     >
@@ -177,14 +214,21 @@ export default function WorkspaceSettings() {
                 <div key={m.userId} className="flex items-center gap-3 py-3" data-testid="member-row">
                   <span className="relative">
                     <Avatar name={m.user.name} color={m.user.color} src={m.user.avatarUrl} size={32} />
-                    {online.has(m.userId) && <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-success ring-2 ring-card" />}
+                    {online.has(m.userId) && (
+                      <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-success ring-2 ring-card" />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">
                       {m.user.name} {isMe && <span className="text-muted-foreground">(you)</span>}
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {m.user.email} · {online.has(m.userId) ? 'online now' : m.user.lastSeenAt ? `last seen ${timeAgo(m.user.lastSeenAt)}` : 'never seen'}
+                      {m.user.email} ·{' '}
+                      {online.has(m.userId)
+                        ? 'online now'
+                        : m.user.lastSeenAt
+                          ? `last seen ${timeAgo(m.user.lastSeenAt)}`
+                          : 'never seen'}
                     </div>
                   </div>
                   {canChange ? (
@@ -193,7 +237,10 @@ export default function WorkspaceSettings() {
                       aria-label={`Role for ${m.user.name}`}
                       onChange={async (e) => {
                         try {
-                          await api(`/workspaces/${workspaceId}/members/${m.userId}`, { method: 'PATCH', body: { role: e.target.value } });
+                          await api(`/workspaces/${workspaceId}/members/${m.userId}`, {
+                            method: 'PATCH',
+                            body: { role: e.target.value },
+                          });
                           await refreshMembers();
                         } catch (err) {
                           toast.error(errorMessage(err));
@@ -205,7 +252,9 @@ export default function WorkspaceSettings() {
                       <option value="GUEST">Guest</option>
                     </NativeSelect>
                   ) : (
-                    <Badge variant={m.role === 'OWNER' ? 'default' : 'secondary'}>{m.role.toLowerCase()}</Badge>
+                    <Badge variant={m.role === 'OWNER' ? 'default' : 'secondary'}>
+                      {m.role.toLowerCase()}
+                    </Badge>
                   )}
                   {canChange && (
                     <Button
@@ -232,7 +281,9 @@ export default function WorkspaceSettings() {
                       onClick={async () => {
                         if (!confirm(`Make ${m.user.name} the owner? You will become an admin.`)) return;
                         try {
-                          await api(`/workspaces/${workspaceId}/transfer-ownership`, { body: { userId: m.userId } });
+                          await api(`/workspaces/${workspaceId}/transfer-ownership`, {
+                            body: { userId: m.userId },
+                          });
                           await refreshMembers();
                           void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });
                         } catch (err) {
@@ -280,11 +331,19 @@ export default function WorkspaceSettings() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete {ws.name}?</DialogTitle>
-            <DialogDescription>This permanently deletes every page, board, whiteboard, comment and file in this workspace. This cannot be undone.</DialogDescription>
+            <DialogDescription>
+              This permanently deletes every page, board, whiteboard, comment and file in this workspace. This
+              cannot be undone.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor="confirm-delete">Type the workspace name to confirm</Label>
-            <Input id="confirm-delete" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} placeholder={ws.name} />
+            <Input
+              id="confirm-delete"
+              value={deleteText}
+              onChange={(e) => setDeleteText(e.target.value)}
+              placeholder={ws.name}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmDelete(false)}>

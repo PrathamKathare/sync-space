@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { createCommentSchema, updateCommentSchema, type CommentDTO } from '@syncspace/shared';
 import { recordActivity } from '../../lib/audit.js';
 import { badRequest, forbidden, notFound } from '../../lib/errors.js';
@@ -43,7 +43,10 @@ documentCommentsRouter.get('/', async (req, res) => {
     orderBy: { createdAt: 'asc' },
   });
   const resolverIds = [...new Set(rows.map((r) => r.resolvedById).filter((x): x is string => Boolean(x)))];
-  const resolvers = await prisma.user.findMany({ where: { id: { in: resolverIds } }, select: publicUserSelect });
+  const resolvers = await prisma.user.findMany({
+    where: { id: { in: resolverIds } },
+    select: publicUserSelect,
+  });
   const resolvedBy = new Map(resolvers.map((u) => [u.id, u]));
   const threads: CommentDTO[] = [];
   const byId = new Map<string, CommentDTO>();
@@ -103,7 +106,14 @@ documentCommentsRouter.post('/', async (req, res) => {
   const snippet = input.body.length > 140 ? `${input.body.slice(0, 137)}…` : input.body;
 
   if (mentionIds.length) {
-    await notify({ userIds: mentionIds, actorId: uid, type: 'MENTION', title: `${actorName} mentioned you in “${access.doc.title}”`, body: snippet, data: { documentId: access.doc.id, commentId: comment.id, url } });
+    await notify({
+      userIds: mentionIds,
+      actorId: uid,
+      type: 'MENTION',
+      title: `${actorName} mentioned you in “${access.doc.title}”`,
+      body: snippet,
+      data: { documentId: access.doc.id, commentId: comment.id, url },
+    });
   }
   const mentioned = new Set(mentionIds);
   if (parent) {
@@ -112,16 +122,43 @@ documentCommentsRouter.post('/', async (req, res) => {
       where: { OR: [{ id: parent.id }, { parentId: parent.id }], deletedAt: null },
       select: { authorId: true },
     });
-    const ids = participants.map((p) => p.authorId).filter((x): x is string => Boolean(x) && !mentioned.has(x!));
-    await notify({ userIds: ids, actorId: uid, type: 'REPLY', title: `${actorName} replied on “${access.doc.title}”`, body: snippet, data: { documentId: access.doc.id, commentId: comment.id, url } });
+    const ids = participants
+      .map((p) => p.authorId)
+      .filter((x): x is string => Boolean(x) && !mentioned.has(x!));
+    await notify({
+      userIds: ids,
+      actorId: uid,
+      type: 'REPLY',
+      title: `${actorName} replied on “${access.doc.title}”`,
+      body: snippet,
+      data: { documentId: access.doc.id, commentId: comment.id, url },
+    });
   } else if (access.doc.createdById && !mentioned.has(access.doc.createdById)) {
     const ownerAccess = await getDocAccess(access.doc.id, access.doc.createdById);
     if (ownerAccess) {
-      await notify({ userIds: [access.doc.createdById], actorId: uid, type: 'COMMENT', title: `${actorName} commented on “${access.doc.title}”`, body: snippet, data: { documentId: access.doc.id, commentId: comment.id, url } });
+      await notify({
+        userIds: [access.doc.createdById],
+        actorId: uid,
+        type: 'COMMENT',
+        title: `${actorName} commented on “${access.doc.title}”`,
+        body: snippet,
+        data: { documentId: access.doc.id, commentId: comment.id, url },
+      });
     }
   }
-  await recordActivity({ workspaceId: access.doc.workspaceId, actorId: uid, type: parent ? 'comment.replied' : 'comment.created', entityType: 'document', entityId: access.doc.id, data: { title: access.doc.title, commentId: comment.id } });
-  emitToDoc(access.doc.id, 'comment:changed', { docId: access.doc.id, commentId: comment.id, action: 'created' });
+  await recordActivity({
+    workspaceId: access.doc.workspaceId,
+    actorId: uid,
+    type: parent ? 'comment.replied' : 'comment.created',
+    entityType: 'document',
+    entityId: access.doc.id,
+    data: { title: access.doc.title, commentId: comment.id },
+  });
+  emitToDoc(access.doc.id, 'comment:changed', {
+    docId: access.doc.id,
+    commentId: comment.id,
+    action: 'created',
+  });
   res.status(201).json({ comment: toDTO(comment, new Map()) });
 });
 
@@ -143,7 +180,11 @@ commentsRouter.patch('/:cid', async (req, res) => {
   if (comment.authorId !== uid) throw forbidden('You can only edit your own comments');
   const { body: text } = body(req, updateCommentSchema);
   const updated = await prisma.comment.update({ where: { id: comment.id }, data: { body: text }, include });
-  emitToDoc(comment.documentId, 'comment:changed', { docId: comment.documentId, commentId: comment.id, action: 'updated' });
+  emitToDoc(comment.documentId, 'comment:changed', {
+    docId: comment.documentId,
+    commentId: comment.id,
+    action: 'updated',
+  });
   res.json({ comment: toDTO(updated, new Map()) });
 });
 
@@ -157,11 +198,15 @@ commentsRouter.delete('/:cid', async (req, res) => {
     where: { OR: [{ id: comment.id }, { parentId: comment.id }] },
     data: { deletedAt: new Date() },
   });
-  emitToDoc(comment.documentId, 'comment:changed', { docId: comment.documentId, commentId: comment.id, action: 'deleted' });
+  emitToDoc(comment.documentId, 'comment:changed', {
+    docId: comment.documentId,
+    commentId: comment.id,
+    action: 'deleted',
+  });
   res.status(204).end();
 });
 
-async function setResolved(req: import('express').Request, resolved: boolean) {
+async function setResolved(req: Request, resolved: boolean) {
   const uid = userId(req);
   const { comment, access } = await loadComment(param(req, 'cid'), uid);
   if (comment.parentId) throw badRequest('Only threads can be resolved');
@@ -170,7 +215,11 @@ async function setResolved(req: import('express').Request, resolved: boolean) {
     where: { id: comment.id },
     data: resolved ? { resolvedAt: new Date(), resolvedById: uid } : { resolvedAt: null, resolvedById: null },
   });
-  emitToDoc(comment.documentId, 'comment:changed', { docId: comment.documentId, commentId: comment.id, action: resolved ? 'resolved' : 'reopened' });
+  emitToDoc(comment.documentId, 'comment:changed', {
+    docId: comment.documentId,
+    commentId: comment.id,
+    action: resolved ? 'resolved' : 'reopened',
+  });
 }
 
 commentsRouter.post('/:cid/resolve', async (req, res) => {

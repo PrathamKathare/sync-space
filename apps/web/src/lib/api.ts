@@ -10,9 +10,29 @@ const listeners = new Set<(token: string | null) => void>();
 export function getAccessToken(): string | null {
   return accessToken;
 }
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Reads `exp` from the JWT payload (no verification needed client side: it only schedules a refresh). */
+function tokenExpiry(token: string): number | null {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    return payload.exp ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 export function setAccessToken(token: string | null): void {
   accessToken = token;
   listeners.forEach((l) => l(token));
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+  const exp = token ? tokenExpiry(token) : null;
+  if (exp && typeof window !== 'undefined') {
+    // Refresh a minute early so sockets reconnect and the image cookie (ss_at) never lapses.
+    const delay = Math.max(5_000, exp - Date.now() - 60_000);
+    refreshTimer = setTimeout(() => void refreshSession(), delay);
+  }
 }
 export function onAccessToken(l: (token: string | null) => void): () => void {
   listeners.add(l);
@@ -101,7 +121,12 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}, 
   const data = text ? (JSON.parse(text) as unknown) : undefined;
   if (!res.ok) {
     const err = (data as ApiErrorBody | undefined)?.error;
-    throw new ApiError(res.status, err?.code ?? 'HTTP_ERROR', err?.message ?? `Request failed (${res.status})`, err?.details);
+    throw new ApiError(
+      res.status,
+      err?.code ?? 'HTTP_ERROR',
+      err?.message ?? `Request failed (${res.status})`,
+      err?.details,
+    );
   }
   return data as T;
 }

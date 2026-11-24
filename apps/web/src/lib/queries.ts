@@ -48,7 +48,10 @@ export const qk = {
 
 // ---------- Workspaces ----------
 export function useWorkspaces() {
-  return useQuery({ queryKey: qk.workspaces, queryFn: () => api<{ workspaces: WorkspaceDTO[] }>('/workspaces').then((r) => r.workspaces) });
+  return useQuery({
+    queryKey: qk.workspaces,
+    queryFn: () => api<{ workspaces: WorkspaceDTO[] }>('/workspaces').then((r) => r.workspaces),
+  });
 }
 
 export function useWorkspace(id: string | undefined) {
@@ -82,21 +85,26 @@ export function useUpdateWorkspace(id: string) {
 }
 
 export function useMembers(wid: string) {
-  return useQuery({ queryKey: qk.members(wid), queryFn: () => api<{ members: MemberDTO[] }>(`/workspaces/${wid}/members`).then((r) => r.members) });
+  return useQuery({
+    queryKey: qk.members(wid),
+    queryFn: () => api<{ members: MemberDTO[] }>(`/workspaces/${wid}/members`).then((r) => r.members),
+  });
 }
 
 export function useInvitations(wid: string, enabled: boolean) {
   return useQuery({
     queryKey: qk.invitations(wid),
     enabled,
-    queryFn: () => api<{ invitations: InvitationDTO[] }>(`/workspaces/${wid}/invitations`).then((r) => r.invitations),
+    queryFn: () =>
+      api<{ invitations: InvitationDTO[] }>(`/workspaces/${wid}/invitations`).then((r) => r.invitations),
   });
 }
 
 export function useInvitationPreview(token: string) {
   return useQuery({
     queryKey: ['invitation', token],
-    queryFn: () => api<{ invitation: InvitationPreviewDTO }>(`/invitations/${token}`).then((r) => r.invitation),
+    queryFn: () =>
+      api<{ invitation: InvitationPreviewDTO }>(`/invitations/${token}`).then((r) => r.invitation),
     retry: false,
   });
 }
@@ -112,14 +120,18 @@ export function useDocuments(wid: string) {
 export function useTrash(wid: string) {
   return useQuery({
     queryKey: qk.trash(wid),
-    queryFn: () => api<{ documents: DocumentDTO[] }>(`/workspaces/${wid}/documents?trash=1`).then((r) => r.documents),
+    queryFn: () =>
+      api<{ documents: DocumentDTO[] }>(`/workspaces/${wid}/documents?trash=1`).then((r) => r.documents),
   });
 }
 
 export function useDocument(id: string) {
   return useQuery({
     queryKey: qk.document(id),
-    queryFn: () => api<{ document: DocumentDTO & { createdBy: PublicUserDTO | null } }>(`/documents/${id}`).then((r) => r.document),
+    queryFn: () =>
+      api<{ document: DocumentDTO & { createdBy: PublicUserDTO | null } }>(`/documents/${id}`).then(
+        (r) => r.document,
+      ),
     retry: (count, err) => ![403, 404].includes((err as { status?: number }).status ?? 0) && count < 2,
   });
 }
@@ -137,10 +149,14 @@ export function useUpdateDocument(id: string, wid: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { title?: string; icon?: string | null; visibility?: Visibility }) =>
-      api<{ document: DocumentDTO }>(`/documents/${id}`, { method: 'PATCH', body: input }).then((r) => r.document),
+      api<{ document: DocumentDTO }>(`/documents/${id}`, { method: 'PATCH', body: input }).then(
+        (r) => r.document,
+      ),
     onMutate: async (input) => {
       // Optimistic sidebar update so renames feel instant.
-      qc.setQueryData<DocumentDTO[]>(qk.documents(wid), (list) => list?.map((d) => (d.id === id ? { ...d, ...input } : d)));
+      qc.setQueryData<DocumentDTO[]>(qk.documents(wid), (list) =>
+        list?.map((d) => (d.id === id ? { ...d, ...input } : d)),
+      );
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: qk.document(id) });
@@ -152,8 +168,15 @@ export function useUpdateDocument(id: string, wid: string) {
 export function useMoveDocument(wid: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, parentId, beforeId }: { id: string; parentId: string | null; beforeId?: string | null }) =>
-      api(`/documents/${id}/move`, { body: { parentId, beforeId } }),
+    mutationFn: ({
+      id,
+      parentId,
+      beforeId,
+    }: {
+      id: string;
+      parentId: string | null;
+      beforeId?: string | null;
+    }) => api(`/documents/${id}/move`, { body: { parentId, beforeId } }),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.documents(wid) }),
   });
 }
@@ -173,7 +196,10 @@ export function usePermissions(docId: string, enabled = true) {
   return useQuery({
     queryKey: qk.permissions(docId),
     enabled,
-    queryFn: () => api<{ permissions: DocumentPermissionDTO[]; visibility: Visibility }>(`/documents/${docId}/permissions`),
+    queryFn: () =>
+      api<{ permissions: DocumentPermissionDTO[]; visibility: Visibility }>(
+        `/documents/${docId}/permissions`,
+      ),
   });
 }
 
@@ -182,14 +208,19 @@ export function useSearch(wid: string, q: string) {
     queryKey: qk.search(wid, q),
     enabled: q.trim().length > 0,
     queryFn: ({ signal }) =>
-      api<{ results: SearchResultDTO[] }>(`/workspaces/${wid}/search?q=${encodeURIComponent(q)}`, { signal }).then((r) => r.results),
+      api<{ results: SearchResultDTO[] }>(`/workspaces/${wid}/search?q=${encodeURIComponent(q)}`, {
+        signal,
+      }).then((r) => r.results),
     staleTime: 10_000,
   });
 }
 
 // ---------- Comments / versions ----------
 export function useComments(docId: string) {
-  return useQuery({ queryKey: qk.comments(docId), queryFn: () => api<{ comments: CommentDTO[] }>(`/documents/${docId}/comments`).then((r) => r.comments) });
+  return useQuery({
+    queryKey: qk.comments(docId),
+    queryFn: () => api<{ comments: CommentDTO[] }>(`/documents/${docId}/comments`).then((r) => r.comments),
+  });
 }
 
 export function useVersions(docId: string, enabled = true) {
@@ -204,7 +235,8 @@ export function useVersion(docId: string, vid: string | null) {
   return useQuery({
     queryKey: qk.version(docId, vid ?? ''),
     enabled: Boolean(vid),
-    queryFn: () => api<{ version: VersionDetailDTO }>(`/documents/${docId}/versions/${vid}`).then((r) => r.version),
+    queryFn: () =>
+      api<{ version: VersionDetailDTO }>(`/documents/${docId}/versions/${vid}`).then((r) => r.version),
     staleTime: Infinity, // versions are immutable
   });
 }
@@ -229,7 +261,10 @@ export function useNotifications() {
 }
 
 export function useUnreadCount() {
-  return useQuery({ queryKey: qk.unread, queryFn: () => api<{ count: number }>('/notifications/unread-count').then((r) => r.count) });
+  return useQuery({
+    queryKey: qk.unread,
+    queryFn: () => api<{ count: number }>('/notifications/unread-count').then((r) => r.count),
+  });
 }
 
 // ---------- Activity / files / sessions ----------
@@ -238,7 +273,9 @@ export function useActivity(wid: string) {
     queryKey: qk.activity(wid),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      api<Paginated<ActivityDTO>>(`/workspaces/${wid}/activity?limit=20${pageParam ? `&cursor=${pageParam}` : ''}`),
+      api<Paginated<ActivityDTO>>(
+        `/workspaces/${wid}/activity?limit=20${pageParam ? `&cursor=${pageParam}` : ''}`,
+      ),
     getNextPageParam: (last) => last.nextCursor,
   });
 }
@@ -246,7 +283,10 @@ export function useActivity(wid: string) {
 export function useFiles(wid: string, docId?: string) {
   return useQuery({
     queryKey: qk.files(wid, docId),
-    queryFn: () => api<{ files: AttachmentDTO[] }>(`/workspaces/${wid}/files${docId ? `?documentId=${docId}` : ''}`).then((r) => r.files),
+    queryFn: () =>
+      api<{ files: AttachmentDTO[] }>(`/workspaces/${wid}/files${docId ? `?documentId=${docId}` : ''}`).then(
+        (r) => r.files,
+      ),
   });
 }
 
@@ -254,11 +294,16 @@ export async function uploadFile(wid: string, file: File, documentId?: string): 
   const fd = new FormData();
   fd.append('file', file);
   if (documentId) fd.append('documentId', documentId);
-  return api<{ file: AttachmentDTO }>(`/workspaces/${wid}/files`, { method: 'POST', formData: fd }).then((r) => r.file);
+  return api<{ file: AttachmentDTO }>(`/workspaces/${wid}/files`, { method: 'POST', formData: fd }).then(
+    (r) => r.file,
+  );
 }
 
 export function useSessions() {
-  return useQuery({ queryKey: qk.sessions, queryFn: () => api<{ sessions: SessionDTO[] }>('/auth/sessions').then((r) => r.sessions) });
+  return useQuery({
+    queryKey: qk.sessions,
+    queryFn: () => api<{ sessions: SessionDTO[] }>('/auth/sessions').then((r) => r.sessions),
+  });
 }
 
 export type { WorkspaceRole };

@@ -19,5 +19,6 @@ export const usePresence = create<PresenceState>((set) => ({
   setDoc: (id, users) => set((s) => ({ docs: { ...s.docs, [id]: users } })),
 }));
 
-export const useWorkspacePresence = (id: string): PresenceUser[] => usePresence((s) => s.workspace[id] ?? EMPTY);
+export const useWorkspacePresence = (id: string): PresenceUser[] =>
+  usePresence((s) => s.workspace[id] ?? EMPTY);
 export const useDocPresence = (id: string): PresenceUser[] => usePresence((s) => s.docs[id] ?? EMPTY);

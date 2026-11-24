@@ -3,12 +3,36 @@ import { ArrowRight, Columns3, FileText, History, MessageSquare, PenTool, Users 
 import { Button } from '@/components/ui/button';
 
 const features = [
-  { icon: FileText, title: 'Real-time documents', body: 'Rich text with headings, tables, code, images — edited together, conflict-free (Yjs CRDT).' },
-  { icon: Users, title: 'Live cursors & presence', body: 'See who is here, where they are typing and what they have selected.' },
-  { icon: MessageSquare, title: 'Comments & mentions', body: 'Threaded discussions on any selection, @mentions and resolve.' },
-  { icon: History, title: 'Version history', body: 'Snapshots you can preview and restore — restoring never deletes history.' },
-  { icon: PenTool, title: 'Whiteboards', body: 'Sketch, add sticky notes and shapes on a shared infinite canvas.' },
-  { icon: Columns3, title: 'Kanban boards', body: 'Plan work with drag-and-drop cards, assignees, labels and due dates.' },
+  {
+    icon: FileText,
+    title: 'Real-time documents',
+    body: 'Rich text with headings, tables, code, images — edited together, conflict-free (Yjs CRDT).',
+  },
+  {
+    icon: Users,
+    title: 'Live cursors & presence',
+    body: 'See who is here, where they are typing and what they have selected.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'Comments & mentions',
+    body: 'Threaded discussions on any selection, @mentions and resolve.',
+  },
+  {
+    icon: History,
+    title: 'Version history',
+    body: 'Snapshots you can preview and restore — restoring never deletes history.',
+  },
+  {
+    icon: PenTool,
+    title: 'Whiteboards',
+    body: 'Sketch, add sticky notes and shapes on a shared infinite canvas.',
+  },
+  {
+    icon: Columns3,
+    title: 'Kanban boards',
+    body: 'Plan work with drag-and-drop cards, assignees, labels and due dates.',
+  },
 ];
 
 export default function Landing() {
@@ -16,7 +40,9 @@ export default function Landing() {
     <div className="min-h-dvh bg-gradient-to-b from-primary/5 via-background to-background">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <div className="flex items-center gap-2 font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">S</span>
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            S
+          </span>
           SyncSpace
         </div>
         <nav className="flex items-center gap-2">
@@ -34,8 +60,8 @@ export default function Landing() {
             Your team&apos;s workspace, <span className="text-primary">in sync</span>.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-            Docs, whiteboards and boards that update in real time across every browser — with presence, comments,
-            notifications and full version history.
+            Docs, whiteboards and boards that update in real time across every browser — with presence,
+            comments, notifications and full version history.
           </p>
           <div className="mt-8 flex justify-center gap-3">
             <Button size="lg" asChild>

@@ -40,7 +40,21 @@ import { errorMessage } from '@/lib/api';
 import { uploadFile } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 
-function TB({ active, disabled, onClick, label, children, testId }: { active?: boolean; disabled?: boolean; onClick: () => void; label: string; children: React.ReactNode; testId?: string }) {
+function TB({
+  active,
+  disabled,
+  onClick,
+  label,
+  children,
+  testId,
+}: {
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+  testId?: string;
+}) {
   return (
     <Tooltip content={label}>
       <button
@@ -64,7 +78,17 @@ function TB({ active, disabled, onClick, label, children, testId }: { active?: b
 
 const Sep = () => <span className="mx-1 h-5 w-px bg-border" />;
 
-export function Toolbar({ editor, workspaceId, docId, onComment }: { editor: Editor; workspaceId: string; docId: string; onComment: (anchorText: string) => void }) {
+export function Toolbar({
+  editor,
+  workspaceId,
+  docId,
+  onComment,
+}: {
+  editor: Editor;
+  workspaceId: string;
+  docId: string;
+  onComment: (anchorText: string) => void;
+}) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -107,7 +131,11 @@ export function Toolbar({ editor, workspaceId, docId, onComment }: { editor: Edi
   }
 
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b bg-background/95 px-4 py-1.5 backdrop-blur" role="toolbar" aria-label="Formatting">
+    <div
+      className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b bg-background/95 px-4 py-1.5 backdrop-blur"
+      role="toolbar"
+      aria-label="Formatting"
+    >
       <TB label="Undo (Ctrl+Z)" disabled={!s.canUndo} onClick={() => chain().undo().run()}>
         <Undo2 />
       </TB>
@@ -152,7 +180,10 @@ export function Toolbar({ editor, workspaceId, docId, onComment }: { editor: Edi
             type="button"
             aria-label="Link"
             onMouseDown={(e) => e.preventDefault()}
-            className={cn('flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4', s.link && 'bg-accent text-foreground')}
+            className={cn(
+              'flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4',
+              s.link && 'bg-accent text-foreground',
+            )}
           >
             <Link2 />
           </button>
@@ -164,12 +195,22 @@ export function Toolbar({ editor, workspaceId, docId, onComment }: { editor: Edi
               e.preventDefault();
               const url = href.trim();
               if (!url) chain().extendMarkRange('link').unsetLink().run();
-              else if (!/^(https?:\/\/|mailto:)/i.test(url) && /^[a-z]+:/i.test(url)) toast.error('Only http(s) and mailto links are allowed');
-              else chain().extendMarkRange('link').setLink({ href: /^[a-z]+:/i.test(url) ? url : `https://${url}` }).run();
+              else if (!/^(https?:\/\/|mailto:)/i.test(url) && /^[a-z]+:/i.test(url))
+                toast.error('Only http(s) and mailto links are allowed');
+              else
+                chain()
+                  .extendMarkRange('link')
+                  .setLink({ href: /^[a-z]+:/i.test(url) ? url : `https://${url}` })
+                  .run();
               setLinkOpen(false);
             }}
           >
-            <Input autoFocus value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://example.com" />
+            <Input
+              autoFocus
+              value={href}
+              onChange={(e) => setHref(e.target.value)}
+              placeholder="https://example.com"
+            />
             <Button type="submit" size="sm">
               Save
             </Button>
@@ -215,21 +256,40 @@ export function Toolbar({ editor, workspaceId, docId, onComment }: { editor: Edi
           <button
             type="button"
             aria-label="Table"
-            className={cn('flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4', s.table && 'bg-accent text-foreground')}
+            className={cn(
+              'flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4',
+              s.table && 'bg-accent text-foreground',
+            )}
           >
             <Table />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>Insert 3×3 table</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+          >
+            Insert 3×3 table
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().addRowAfter().run()}>Add row below</DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().addColumnAfter().run()}>Add column right</DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().deleteRow().run()}>Delete row</DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().deleteColumn().run()}>Delete column</DropdownMenuItem>
-          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().toggleHeaderRow().run()}>Toggle header row</DropdownMenuItem>
+          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().addRowAfter().run()}>
+            Add row below
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().addColumnAfter().run()}>
+            Add column right
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().deleteRow().run()}>
+            Delete row
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().deleteColumn().run()}>
+            Delete column
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!s.table} onSelect={() => chain().toggleHeaderRow().run()}>
+            Toggle header row
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem destructive disabled={!s.table} onSelect={() => chain().deleteTable().run()}>Delete table</DropdownMenuItem>
+          <DropdownMenuItem destructive disabled={!s.table} onSelect={() => chain().deleteTable().run()}>
+            Delete table
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <div className="ml-auto" />

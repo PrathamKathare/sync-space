@@ -30,7 +30,9 @@ export function useWorkspaceRealtime(workspaceId: string): void {
         return;
       }
       if (e.action === 'removed' || e.action === 'deleted') {
-        toast.error(e.action === 'deleted' ? 'This workspace was deleted' : 'You were removed from this workspace');
+        toast.error(
+          e.action === 'deleted' ? 'This workspace was deleted' : 'You were removed from this workspace',
+        );
         void qc.invalidateQueries({ queryKey: qk.workspaces });
         router.replace('/w');
         return;
@@ -38,7 +40,8 @@ export function useWorkspaceRealtime(workspaceId: string): void {
       void qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) });
       void qc.invalidateQueries({ queryKey: qk.members(workspaceId) });
       void qc.invalidateQueries({ queryKey: qk.workspaces });
-      if (e.action === 'shared' || e.action === 'role') void qc.invalidateQueries({ queryKey: qk.documents(workspaceId) });
+      if (e.action === 'shared' || e.action === 'role')
+        void qc.invalidateQueries({ queryKey: qk.documents(workspaceId) });
     };
     const onPresence = (p: { workspaceId: string; users: import('@syncspace/shared').PresenceUser[] }) =>
       usePresence.getState().setWorkspace(p.workspaceId, p.users);

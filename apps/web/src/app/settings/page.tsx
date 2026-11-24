@@ -26,7 +26,10 @@ export default function AccountSettings() {
   return (
     <div className="min-h-dvh bg-muted/30">
       <div className="mx-auto max-w-2xl space-y-6 px-6 py-10">
-        <Link href="/w" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          href="/w"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> Back to workspace
         </Link>
         <h1 className="text-2xl font-semibold">Account settings</h1>
@@ -42,7 +45,10 @@ export default function AccountSettings() {
             onSubmit={async (e) => {
               e.preventDefault();
               try {
-                const res = await api<{ user: UserDTO }>('/auth/me', { method: 'PATCH', body: { name, color } });
+                const res = await api<{ user: UserDTO }>('/auth/me', {
+                  method: 'PATCH',
+                  body: { name, color },
+                });
                 setUser(res.user);
                 toast.success('Profile updated');
               } catch (err) {
@@ -58,7 +64,17 @@ export default function AccountSettings() {
               <Label>Cursor colour</Label>
               <div className="flex flex-wrap gap-2">
                 {USER_COLORS.map((c) => (
-                  <button type="button" key={c} onClick={() => setColor(c)} aria-label={`Colour ${c}`} className={cn('size-7 rounded-full ring-offset-2 ring-offset-card', color === c && 'ring-2 ring-ring')} style={{ backgroundColor: c }} />
+                  <button
+                    type="button"
+                    key={c}
+                    onClick={() => setColor(c)}
+                    aria-label={`Colour ${c}`}
+                    className={cn(
+                      'size-7 rounded-full ring-offset-2 ring-offset-card',
+                      color === c && 'ring-2 ring-ring',
+                    )}
+                    style={{ backgroundColor: c }}
+                  />
                 ))}
               </div>
             </div>
@@ -73,7 +89,9 @@ export default function AccountSettings() {
             onSubmit={async (e) => {
               e.preventDefault();
               try {
-                await api('/auth/change-password', { body: { currentPassword: current || undefined, newPassword: next } });
+                await api('/auth/change-password', {
+                  body: { currentPassword: current || undefined, newPassword: next },
+                });
                 setCurrent('');
                 setNext('');
                 toast.success('Password updated. Other sessions were signed out.');
@@ -83,8 +101,22 @@ export default function AccountSettings() {
               }
             }}
           >
-            {user.hasPassword && <Input type="password" placeholder="Current password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}
-            <Input type="password" placeholder="New password (8+ characters, incl. a number)" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+            {user.hasPassword && (
+              <Input
+                type="password"
+                placeholder="Current password"
+                autoComplete="current-password"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+              />
+            )}
+            <Input
+              type="password"
+              placeholder="New password (8+ characters, incl. a number)"
+              autoComplete="new-password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+            />
             <Button type="submit" disabled={next.length < 8}>
               Update password
             </Button>
@@ -109,7 +141,9 @@ export default function AccountSettings() {
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    await api(`/auth/sessions/${s.id}`, { method: 'DELETE' }).catch((err: unknown) => toast.error(errorMessage(err)));
+                    await api(`/auth/sessions/${s.id}`, { method: 'DELETE' }).catch((err: unknown) =>
+                      toast.error(errorMessage(err)),
+                    );
                     void qc.invalidateQueries({ queryKey: qk.sessions });
                   }}
                 >

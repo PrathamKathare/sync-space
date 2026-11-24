@@ -25,7 +25,8 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: env.UPLOAD_MAX_BYTES, files: 1, fields: 5 },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) return cb(unsupported(`File type ${file.mimetype} is not allowed`));
+    if (!ALLOWED_MIME_TYPES.includes(file.mimetype))
+      return cb(unsupported(`File type ${file.mimetype} is not allowed`));
     cb(null, true);
   },
 });
@@ -64,7 +65,11 @@ workspaceFilesRouter.get('/', requireAuth, async (req, res) => {
   // Guests only see files attached to documents they can access.
   let visible = rows;
   if (role === 'GUEST') {
-    const checks = await Promise.all(rows.map(async (r) => (r.documentId ? Boolean(await getDocAccess(r.documentId, uid)) : r.uploaderId === uid)));
+    const checks = await Promise.all(
+      rows.map(async (r) =>
+        r.documentId ? Boolean(await getDocAccess(r.documentId, uid)) : r.uploaderId === uid,
+      ),
+    );
     visible = rows.filter((_r, i) => checks[i]);
   }
   res.json({ files: visible.map(toDTO) });
@@ -84,17 +89,33 @@ workspaceFilesRouter.post('/', requireAuth, uploadLimiter, upload.single('file')
     throw forbidden('Guests can only upload into shared documents');
   }
   // Declared MIME type must match the actual bytes (defeats renamed executables / polyglots).
-  if (!contentMatchesType(file.mimetype, file.buffer)) throw unsupported('File content does not match its type');
+  if (!contentMatchesType(file.mimetype, file.buffer))
+    throw unsupported('File content does not match its type');
 
   const filename = sanitizeFilename(file.originalname);
   const storageKey = `${wid}/${randomUUID()}`;
   await storage.put(storageKey, file.buffer, file.mimetype);
   try {
     const row = await prisma.attachment.create({
-      data: { workspaceId: wid, documentId, uploaderId: uid, filename, mimeType: file.mimetype, size: file.size, storageKey },
+      data: {
+        workspaceId: wid,
+        documentId,
+        uploaderId: uid,
+        filename,
+        mimeType: file.mimetype,
+        size: file.size,
+        storageKey,
+      },
       include,
     });
-    await recordActivity({ workspaceId: wid, actorId: uid, type: 'file.uploaded', entityType: 'file', entityId: row.id, data: { filename } });
+    await recordActivity({
+      workspaceId: wid,
+      actorId: uid,
+      type: 'file.uploaded',
+      entityType: 'file',
+      entityId: row.id,
+      data: { filename },
+    });
     res.status(201).json({ file: toDTO(row) });
   } catch (err) {
     await storage.delete(storageKey).catch(() => undefined);
@@ -126,7 +147,10 @@ filesRouter.get('/:fid/content', requireAuthOrCookie, async (req, res) => {
   res.setHeader('Content-Length', String(attachment.size));
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+  );
   res.setHeader(
     'Content-Disposition',
     `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(attachment.filename)}`,
@@ -145,7 +169,13 @@ filesRouter.delete('/:fid', requireAuth, async (req, res) => {
   const isAdmin = role === 'OWNER' || role === 'ADMIN';
   if (attachment.uploaderId !== uid && !isAdmin && docRole !== 'EDITOR') throw forbidden();
   await prisma.attachment.update({ where: { id: attachment.id }, data: { deletedAt: new Date() } });
-  await storage.delete(attachment.storageKey).catch((err: unknown) => logger.warn({ err }, 'storage delete failed'));
-  await audit('file.deleted', { userId: uid, req, data: { fileId: attachment.id, filename: attachment.filename } });
+  await storage
+    .delete(attachment.storageKey)
+    .catch((err: unknown) => logger.warn({ err }, 'storage delete failed'));
+  await audit('file.deleted', {
+    userId: uid,
+    req,
+    data: { fileId: attachment.id, filename: attachment.filename },
+  });
   res.status(204).end();
 });

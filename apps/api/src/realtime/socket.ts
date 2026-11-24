@@ -72,7 +72,10 @@ export function createSocketServer(http: HttpServer): AppServer {
     const claims = typeof token === 'string' ? verifyAccessToken(token) : null;
     if (!claims) return next(new Error('unauthorized'));
     const user = await prisma.user
-      .findUnique({ where: { id: claims.sub }, select: { id: true, name: true, color: true, avatarUrl: true } })
+      .findUnique({
+        where: { id: claims.sub },
+        select: { id: true, name: true, color: true, avatarUrl: true },
+      })
       .catch(() => null);
     if (!user) return next(new Error('unauthorized'));
     socket.data.user = user;
@@ -86,7 +89,9 @@ export function createSocketServer(http: HttpServer): AppServer {
     const user = socket.data.user;
     socketConnections.inc();
     void socket.join(SOCKET_ROOMS.user(user.id));
-    void prisma.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+    void prisma.user
+      .update({ where: { id: user.id }, data: { lastSeenAt: new Date() } })
+      .catch(() => undefined);
 
     /** Returns false (and drops the message) when a client floods the server. */
     const allow = (): boolean => {
@@ -108,7 +113,10 @@ export function createSocketServer(http: HttpServer): AppServer {
     const presenceEntry = { userId: user.id, name: user.name, color: user.color, avatarUrl: user.avatarUrl };
 
     const broadcastDocPresence = async (docId: string) => {
-      io.to(SOCKET_ROOMS.doc(docId)).emit('presence:doc', { docId, users: await listPresence(docScope(docId)) });
+      io.to(SOCKET_ROOMS.doc(docId)).emit('presence:doc', {
+        docId,
+        users: await listPresence(docScope(docId)),
+      });
     };
     const broadcastWorkspacePresence = async (workspaceId: string) => {
       io.to(SOCKET_ROOMS.workspace(workspaceId)).emit('presence:workspace', {
@@ -245,13 +253,16 @@ export function createSocketServer(http: HttpServer): AppServer {
 
     socket.on('presence:heartbeat', () => {
       if (!allow()) return;
-      for (const docId of socket.data.docs.keys()) void setPresence(docScope(docId), socket.id, presenceEntry);
+      for (const docId of socket.data.docs.keys())
+        void setPresence(docScope(docId), socket.id, presenceEntry);
       for (const wid of socket.data.workspaces) void setPresence(wsScope(wid), socket.id, presenceEntry);
     });
 
     socket.on('disconnect', () => {
       socketConnections.dec();
-      void prisma.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+      void prisma.user
+        .update({ where: { id: user.id }, data: { lastSeenAt: new Date() } })
+        .catch(() => undefined);
       for (const docId of [...socket.data.docs.keys()]) {
         socket.data.docs.delete(docId);
         collab.release(docId, socket.id);

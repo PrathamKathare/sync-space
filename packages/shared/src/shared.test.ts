@@ -60,7 +60,9 @@ describe('schemas', () => {
       expect(ok.data.name).toBe('Ann');
     }
     expect(registerSchema.safeParse({ name: 'a', email: 'a@b.co', password: 'short' }).success).toBe(false);
-    expect(registerSchema.safeParse({ name: 'a', email: 'a@b.co', password: 'lettersonly' }).success).toBe(false);
+    expect(registerSchema.safeParse({ name: 'a', email: 'a@b.co', password: 'lettersonly' }).success).toBe(
+      false,
+    );
   });
   it('applies document defaults', () => {
     const d = createDocumentSchema.parse({});
